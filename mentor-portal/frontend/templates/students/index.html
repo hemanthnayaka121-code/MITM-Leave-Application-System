@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block title %}My Mentees - {{ portal_name }}{% endblock %}
+{% block page_title %}My Mentees{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+  <div>
+    <h2 class="h4 fw-bold mb-1" style="color: var(--navy-900);">My Mentees ({{ student_rows|length }})</h2>
+    <p class="text-muted small mb-0">Add, edit, search, and bulk-import students assigned directly to you.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button type="button" class="btn btn-navy d-inline-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#addMenteeModal">
+      <i data-lucide="user-plus" style="width: 16px; height: 16px;"></i>
+      <span>Add Student</span>
+    </button>
+    <button type="button" class="btn btn-soft-blue d-inline-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#importMenteesModal">
+      <i data-lucide="upload" style="width: 16px; height: 16px;"></i>
+      <span>Import Excel / CSV</span>
+    </button>
+    <a href="{{ url_for('students.export_excel', q=search_query, department=department_filter, semester=semester_filter) }}" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
+      <i data-lucide="file-spreadsheet" style="width: 16px; height: 16px;"></i>
+      <span>Export Excel</span>
+    </a>
+  </div>
+</div>
+
+<!-- Search & Filters -->
+<div class="clean-card mb-4">
+  <div class="card-body-clean">
+    <form method="GET" action="{{ url_for('students.index') }}" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small mb-1">Search by Student Name or USN</label>
+        <input type="text" class="form-control" name="q" value="{{ search_query }}" placeholder="e.g., Aarav or 4SF23CS001">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-1">Department</label>
+        <select class="form-select" name="department">
+          <option value="">All Departments</option>
+          {% for dept in departments %}
+            <option value="{{ dept }}" {% if department_filter == dept %}selected{% endif %}>{{ dept }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">Semester</label>
+        <select class="form-select" name="semester">
+          <option value="">All Semesters</option>
+          {% for sem in semesters %}
+            <option value="{{ sem }}" {% if semester_filter == sem %}selected{% endif %}>{{ sem }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-navy flex-grow-1">Search</button>
+        {% if search_query or department_filter or semester_filter %}
+          <a href="{{ url_for('students.index') }}" class="btn btn-outline-secondary">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Assigned Students Table -->
+<div class="clean-card">
+  {% if student_rows %}
+  <div class="table-responsive">
+    <table class="table table-portal mb-0">
+      <thead>
+        <tr>
+          <th>USN</th>
+          <th>Student Name</th>
+          <th>Mobile Number</th>
+          <th>Department</th>
+          <th>Semester</th>
+          <th>Total Apps</th>
+          <th>Pending</th>
+          <th>Approved</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in student_rows %}
+        {% set st = row.student %}
+        <tr>
+          <td class="fw-bold" style="color: var(--navy-900);">{{ st.usn }}</td>
+          <td>
+            <div class="fw-semibold">{{ st.full_name }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">
+              {% if st.email_verified %}
+                {{ st.college_email }}
+              {% else %}
+                Account pending student activation
+              {% endif %}
+            </div>
+          </td>
+          <td>{{ st.mobile_number }}</td>
+          <td>{{ st.department }}</td>
+          <td>{{ st.semester }} Sem</td>
+          <td class="fw-semibold">{{ row.total_apps }}</td>
+          <td>
+            {% if row.pending_apps > 0 %}
+              <span class="badge bg-warning-subtle text-dark border border-warning-subtle">{{ row.pending_apps }}</span>
+            {% else %}
+              <span class="text-muted">0</span>
+            {% endif %}
+          </td>
+          <td class="text-success fw-semibold">{{ row.approved_apps }}</td>
+          <td class="text-end text-nowrap">
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-primary me-1 edit-mentee-btn"
+              data-bs-toggle="modal"
+              data-bs-target="#editMenteeModal"
+              data-action="{{ url_for('students.edit_mentee_route', student_id=st.id) }}"
+              data-name="{{ st.full_name }}"
+              data-usn="{{ st.usn }}"
+              data-mobile="{{ st.mobile_number }}"
+              data-department="{{ st.department }}"
+              data-semester="{{ st.semester }}"
+            >
+              Edit
+            </button>
+            <a href="{{ url_for('students.detail', student_id=st.id) }}" class="btn btn-sm btn-soft-blue">Leave History</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body-clean text-center py-5">
+    <i data-lucide="users" class="text-muted mb-2" style="width: 36px; height: 36px;"></i>
+    <h3 class="h6 fw-bold" style="color: var(--navy-900);">No Mentees Added Yet</h3>
+    <p class="text-muted small mb-3">Add your assigned students individually or bulk-import from CSV / Excel.</p>
+    <button type="button" class="btn btn-navy btn-sm" data-bs-toggle="modal" data-bs-target="#addMenteeModal">Add Your First Student</button>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Add Student Modal -->
+<div class="modal fade" id="addMenteeModal" tabindex="-1" aria-labelledby="addMenteeModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="POST" action="{{ url_for('students.add_mentee_route') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h5 class="modal-title h6 fw-bold" id="addMenteeModalLabel" style="color: var(--navy-900);">Add Student to My Mentees</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body row g-3">
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Student Name <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" name="full_name" placeholder="e.g., Aarav Sharma" minlength="3" maxlength="120" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">USN <span class="text-danger">*</span></label>
+          <input type="text" class="form-control text-uppercase" name="usn" placeholder="e.g., 4SF23CS001" minlength="5" maxlength="25" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Mobile Number <span class="text-danger">*</span></label>
+          <input type="tel" class="form-control" name="mobile_number" placeholder="10-digit mobile number" required>
+        </div>
+        <div class="col-md-8">
+          <label class="form-label small fw-semibold">Department <span class="text-danger">*</span></label>
+          <select class="form-select" name="department" required>
+            <option value="">Select Department</option>
+            {% for dept in departments %}
+              <option value="{{ dept }}" {% if mentor.department == dept %}selected{% endif %}>{{ dept }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Semester <span class="text-danger">*</span></label>
+          <select class="form-select" name="semester" required>
+            <option value="">Sem</option>
+            {% for sem in semesters %}
+              <option value="{{ sem }}">{{ sem }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-navy btn-sm">Save Student</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Student Modal -->
+<div class="modal fade" id="editMenteeModal" tabindex="-1" aria-labelledby="editMenteeModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="editMenteeForm" method="POST" action="#">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h5 class="modal-title h6 fw-bold" id="editMenteeModalLabel" style="color: var(--navy-900);">Edit Mentee Details</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body row g-3">
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Student Name <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" id="editMenteeName" name="full_name" minlength="3" maxlength="120" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">USN <span class="text-danger">*</span></label>
+          <input type="text" class="form-control text-uppercase" id="editMenteeUsn" name="usn" minlength="5" maxlength="25" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Mobile Number <span class="text-danger">*</span></label>
+          <input type="tel" class="form-control" id="editMenteeMobile" name="mobile_number" required>
+        </div>
+        <div class="col-md-8">
+          <label class="form-label small fw-semibold">Department <span class="text-danger">*</span></label>
+          <select class="form-select" id="editMenteeDepartment" name="department" required>
+            {% for dept in departments %}
+              <option value="{{ dept }}">{{ dept }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Semester <span class="text-danger">*</span></label>
+          <select class="form-select" id="editMenteeSemester" name="semester" required>
+            {% for sem in semesters %}
+              <option value="{{ sem }}">{{ sem }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-navy btn-sm">Update Details</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Bulk Import Excel / CSV Modal -->
+<div class="modal fade" id="importMenteesModal" tabindex="-1" aria-labelledby="importMenteesModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="POST" action="{{ url_for('students.import_mentees_route') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h5 class="modal-title h6 fw-bold" id="importMenteesModalLabel" style="color: var(--navy-900);">Bulk Import Students (Excel / CSV)</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted mb-2">
+          Upload an <strong>.xlsx</strong> or <strong>.csv</strong> file with columns:
+          <code>Student Name</code>, <code>USN</code>, <code>Mobile Number</code>, <code>Department</code>, <code>Semester</code>.
+          Duplicate USNs are automatically skipped.
+        </p>
+        <div class="mb-3">
+          <a href="{{ url_for('students.download_import_template') }}" class="small fw-semibold text-decoration-none" style="color: var(--blue-600);">
+            Download Sample CSV Template
+          </a>
+        </div>
+        <div>
+          <label for="importFileInput" class="form-label small fw-semibold">Choose Excel or CSV File <span class="text-danger">*</span></label>
+          <input type="file" class="form-control" id="importFileInput" name="import_file" accept=".csv,.xlsx" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-navy btn-sm">Upload &amp; Import</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const editForm = document.getElementById("editMenteeForm");
+  const nameInput = document.getElementById("editMenteeName");
+  const usnInput = document.getElementById("editMenteeUsn");
+  const mobileInput = document.getElementById("editMenteeMobile");
+  const deptSelect = document.getElementById("editMenteeDepartment");
+  const semSelect = document.getElementById("editMenteeSemester");
+
+  document.querySelectorAll(".edit-mentee-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (editForm) editForm.action = btn.dataset.action || "#";
+      if (nameInput) nameInput.value = btn.dataset.name || "";
+      if (usnInput) usnInput.value = btn.dataset.usn || "";
+      if (mobileInput) mobileInput.value = btn.dataset.mobile || "";
+      if (deptSelect) deptSelect.value = btn.dataset.department || "";
+      if (semSelect) semSelect.value = btn.dataset.semester || "";
+    });
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends "auth/base_auth.html" %}
+{% block title %}Coordinator Registration - {{ portal_name }}{% endblock %}
+{% block auth_width %}auth-card-wide{% endblock %}
+
+{% block content %}
+<h1 class="h5 fw-bold text-center mb-1" style="color: var(--navy-900);">Attendance Coordinator Registration</h1>
+<p class="text-muted small text-center mb-4">Register once per department, lock your official digital signature, and generate your unique Coordinator ID.</p>
+
+<form method="POST" action="{{ url_for('auth.register') }}" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Full Name <span class="text-danger">*</span></label>
+      <input type="text" class="form-control" name="full_name" value="{{ form_data.get('full_name', '') }}" placeholder="Prof. Arun Kulkarni" required>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">College Email <span class="text-danger">*</span></label>
+      <input type="email" class="form-control" name="email" value="{{ form_data.get('email', '') }}" placeholder="arun.coord@college.edu" required>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Mobile Number <span class="text-danger">*</span></label>
+      <input type="tel" class="form-control" name="mobile_number" value="{{ form_data.get('mobile_number', '') }}" placeholder="9876543210" required>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Assigned Department <span class="text-danger">*</span></label>
+      <select class="form-select" name="department" required>
+        <option value="">Select Department</option>
+        {% for dept in departments %}
+          <option value="{{ dept }}" {% if form_data.get('department') == dept %}selected{% endif %}>{{ dept }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Password <span class="text-danger">*</span></label>
+      <input type="password" class="form-control" name="password" minlength="8" required>
+      <div class="form-text">Min 8 characters, at least one letter and one number.</div>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Confirm Password <span class="text-danger">*</span></label>
+      <input type="password" class="form-control" name="confirm_password" minlength="8" required>
+    </div>
+
+    <div class="col-12">
+      <label for="coordSignatureInput" class="form-label small fw-semibold">Official Digital Signature (PNG / JPG / PDF) <span class="text-danger">*</span></label>
+      <input type="file" class="form-control" id="coordSignatureInput" name="signature_file" accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf" required>
+      <div class="form-text text-danger-emphasis">Mandatory permanent one-time upload (cannot be edited or replaced after registration).</div>
+    </div>
+
+    <div class="col-12 d-none" id="coordSignaturePreviewBox">
+      <div class="border rounded p-2 bg-light">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="small fw-semibold" style="color: var(--navy-900);">Signature Preview</span>
+          <span class="small text-muted" id="coordSignatureFileName"></span>
+        </div>
+        <img id="coordSignatureImgPreview" src="" alt="Coordinator Signature Preview" class="d-none img-fluid rounded border bg-white p-2" style="max-height: 150px;">
+        <iframe id="coordSignaturePdfFrame" src="" class="d-none" style="width: 100%; height: 200px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff;" title="Signature PDF Preview"></iframe>
+      </div>
+    </div>
+
+    <div class="col-12">
+      <div class="border rounded p-3 bg-light">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="reassignExistingCheck" name="reassign_existing" value="1" {% if form_data.get('reassign_existing') %}checked{% endif %}>
+          <label class="form-check-label small fw-semibold" for="reassignExistingCheck">
+            Reassign existing active department Attendance Coordinator (only if replacing current coordinator)
+          </label>
+        </div>
+        <div id="reassignmentFields" class="row g-2 mt-2 {% if not form_data.get('reassign_existing') %}d-none{% endif %}">
+          <div class="col-md-5">
+            <label class="form-label small">Current Coordinator ID</label>
+            <input type="text" class="form-control form-control-sm" name="existing_coordinator_id" value="{{ form_data.get('existing_coordinator_id', '') }}" placeholder="e.g., MITM-AC-CSE-01">
+          </div>
+          <div class="col-md-7">
+            <label class="form-label small">Institutional Reassignment Reason</label>
+            <input type="text" class="form-control form-control-sm" name="reassignment_reason" value="{{ form_data.get('reassignment_reason', '') }}" placeholder="e.g., Semester coordinator duty rotation">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button type="submit" class="btn btn-navy w-100 py-2 mt-4 mb-3">Register &amp; Generate Coordinator ID</button>
+</form>
+
+<div class="border-top pt-3 text-center small">
+  Already registered?
+  <a href="{{ url_for('auth.login') }}" class="fw-semibold text-decoration-none" style="color: var(--blue-600);">Sign In</a>
+</div>
+
+<script>
+document.getElementById("reassignExistingCheck")?.addEventListener("change", (e) => {
+  document.getElementById("reassignmentFields")?.classList.toggle("d-none", !e.target.checked);
+});
+document.addEventListener("DOMContentLoaded", () => {
+  const input = document.getElementById("coordSignatureInput");
+  const box = document.getElementById("coordSignaturePreviewBox");
+  const imgPreview = document.getElementById("coordSignatureImgPreview");
+  const frame = document.getElementById("coordSignaturePdfFrame");
+  const nameEl = document.getElementById("coordSignatureFileName");
+  let activeUrl = null;
+  input?.addEventListener("change", () => {
+    if (activeUrl) { URL.revokeObjectURL(activeUrl); activeUrl = null; }
+    const file = input.files?.[0];
+    if (!file) { box.classList.add("d-none"); frame.src = ""; imgPreview.src = ""; return; }
+    const lower = file.name.toLowerCase();
+    const isPdf = lower.endsWith(".pdf") || file.type === "application/pdf";
+    const isImg = lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") || file.type === "image/png" || file.type === "image/jpeg";
+    if (!isPdf && !isImg) {
+      alert("Please select a valid PNG, JPG, or PDF file for your signature.");
+      input.value = ""; box.classList.add("d-none"); return;
+    }
+    activeUrl = URL.createObjectURL(file);
+    nameEl.textContent = file.name;
+    if (isPdf) {
+      imgPreview.classList.add("d-none"); frame.src = activeUrl; frame.classList.remove("d-none");
+    } else {
+      frame.classList.add("d-none"); imgPreview.src = activeUrl; imgPreview.classList.remove("d-none");
+    }
+    box.classList.remove("d-none");
+  });
+});
+</script>
+{% endblock %}

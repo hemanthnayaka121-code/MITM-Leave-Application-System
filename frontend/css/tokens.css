@@ -1,0 +1,49 @@
+/* Design System Tokens - Smart Student Leave Portal
+ * Clean white background with Navy Blue & Light Blue institutional accents
+ */
+:root {
+  --navy-950: #091a32;
+  --navy-900: #0f294a;
+  --navy-800: #163863;
+  --navy-700: #1e4b82;
+  --blue-600: #2563eb;
+  --blue-500: #3b82f6;
+  --blue-100: #dbeafe;
+  --blue-50: #eff6ff;
+
+  --bg-page: #f8fafc;
+  --bg-surface: #ffffff;
+  --border-color: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  /* Status Colors */
+  --status-pending-text: #c2410c;
+  --status-pending-bg: #fff7ed;
+  --status-pending-border: #fed7aa;
+
+  --status-approved-text: #15803d;
+  --status-approved-bg: #f0fdf4;
+  --status-approved-border: #bbf7d0;
+
+  --status-rejected-text: #b91c1c;
+  --status-rejected-bg: #fef2f2;
+  --status-rejected-border: #fecaca;
+
+  --status-resubmit-text: #1d4ed8;
+  --status-resubmit-bg: #eff6ff;
+  --status-resubmit-border: #bfdbfe;
+
+  --status-cancelled-text: #475569;
+  --status-cancelled-bg: #f1f5f9;
+  --status-cancelled-border: #cbd5e1;
+
+  --sidebar-width: 264px;
+  --topbar-height: 68px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+}

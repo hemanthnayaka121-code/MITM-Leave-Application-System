@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Department Applications - {{ portal_name }}{% endblock %}
+{% block page_title %}{{ 'Pending HOD Approval' if status_filter == 'Pending' else 'Department Leave Applications' }}{% endblock %}
+
+{% block content %}
+<div class="clean-card mb-4">
+  <div class="card-body-clean">
+    <form method="GET" action="{{ url_for('applications.list_applications') }}" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label small mb-1">Search by Application ID, Student Name, USN, or Leave Type</label>
+        <input type="text" class="form-control" name="q" value="{{ search_query }}" placeholder="e.g., LV-2026-0001 or 4SF23CS001">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small mb-1">HOD Decision Status</label>
+        <select class="form-select" name="status">
+          <option value="">All Forwarded Applications</option>
+          <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending HOD Approval</option>
+          <option value="Approved" {% if status_filter == 'Approved' %}selected{% endif %}>Approved by HOD</option>
+          <option value="Rejected" {% if status_filter == 'Rejected' %}selected{% endif %}>Rejected by HOD</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-navy flex-grow-1">Filter</button>
+        {% if status_filter or search_query %}
+          <a href="{{ url_for('applications.list_applications') }}" class="btn btn-outline-secondary">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="clean-card">
+  {% if applications %}
+  <div class="table-responsive">
+    <table class="table table-portal mb-0">
+      <thead>
+        <tr>
+          <th>Application ID</th>
+          <th>Student &amp; USN</th>
+          <th>Dept &amp; Sem</th>
+          <th>Leave Dates &amp; Reason</th>
+          <th>Mentor &amp; Approval Date</th>
+          <th>Documents &amp; PDF</th>
+          <th>Status</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+        <tr>
+          <td class="fw-bold" style="color: var(--navy-900);">{{ app.application_code }}</td>
+          <td>
+            <div class="fw-medium">{{ app.student.full_name }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">{{ app.student.usn }}</div>
+          </td>
+          <td class="small">
+            <div>{{ app.student.department }}</div>
+            <div class="text-muted" style="font-size: 0.74rem;">{{ app.student.semester }} Sem</div>
+          </td>
+          <td class="small">
+            <div class="fw-medium">{{ app.leave_type }} ({{ app.formatted_days }})</div>
+            <div class="text-muted" style="font-size: 0.75rem;">
+              {{ app.start_date.strftime('%d %b %Y') }}
+              {% if app.end_date != app.start_date %} &rarr; {{ app.end_date.strftime('%d %b %Y') }}{% endif %}
+            </div>
+            <div class="text-secondary text-truncate" style="max-width: 190px; font-size: 0.74rem;" title="{{ app.reason_text }}">{{ app.reason_text }}</div>
+          </td>
+          <td class="small">
+            <div class="fw-medium">{{ app.mentor.mentor_name if app.mentor else app.mentor_id }}</div>
+            <div class="text-muted" style="font-size: 0.74rem;">{{ app.mentor_id }} &bull; {{ app.reviewed_at.strftime('%d %b %Y') if app.reviewed_at else 'Recorded' }}</div>
+          </td>
+          <td class="small text-nowrap">
+            <a href="{{ url_for('applications.mentor_signed_pdf', app_id=app.id) }}" target="_blank" class="btn btn-sm btn-soft-blue">Mentor PDF</a>
+            <div class="text-muted mt-1" style="font-size: 0.72rem;">{{ app.documents|length }} supporting doc(s)</div>
+          </td>
+          <td>
+            <span class="status-badge status-approved">Sent to HOD</span>
+            <span class="status-badge status-{{ app.effective_hod_status|lower }} ms-1">HOD: {{ app.effective_hod_status }}</span>
+          </td>
+          <td class="text-end">
+            <a href="{{ url_for('applications.examine', app_id=app.id) }}" class="btn btn-sm btn-navy">View</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body-clean text-center py-5 text-muted small">
+    No matching applications found for {{ hod.department }}.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

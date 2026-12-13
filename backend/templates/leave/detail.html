@@ -1,0 +1,403 @@
+{% extends "base.html" %}
+{% block title %}{{ application.application_code }} - Leave Details{% endblock %}
+{% block page_title %}Application {{ application.application_code }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 no-print">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <a href="{{ url_for('leave.my_applications') }}" class="text-decoration-none small text-muted">&larr; Back to My Applications</a>
+    </div>
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <h2 class="h4 fw-bold mb-0" style="color: var(--navy-900);">{{ application.application_code }} &mdash; {{ application.leave_type }}</h2>
+      <span class="status-badge status-{{ application.status|lower|replace(' ', '-') }}">
+        <span class="status-dot"></span>{{ application.status }}
+      </span>
+      <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ application.detailed_status_badge }}</span>
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    {% if application.has_any_signed_copy %}
+      <a href="{{ url_for('leave.download_signed_copy', app_id=application.id) }}" class="btn btn-navy btn-sm d-inline-flex align-items-center gap-1">
+        <i data-lucide="download" style="width: 15px; height: 15px;"></i>
+        <span>Download Signed Copy</span>
+      </a>
+    {% else %}
+      <span class="badge bg-light text-muted border py-2 px-3">Signed copy will be available after approval.</span>
+    {% endif %}
+    <button type="button" onclick="window.print()" class="btn btn-soft-blue btn-sm d-inline-flex align-items-center gap-1">
+      <i data-lucide="printer" style="width: 15px; height: 15px;"></i>
+      <span>Print Letter</span>
+    </button>
+    {% if application.is_cancellable %}
+    <form method="POST" action="{{ url_for('leave.cancel', app_id=application.id) }}" onsubmit="return confirm('Are you sure you want to cancel this pending leave application?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1">
+        <i data-lucide="x-circle" style="width: 15px; height: 15px;"></i>
+        <span>Cancel Application</span>
+      </button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Visual Application Tracking Timeline -->
+<div class="clean-card mb-4 no-print">
+  <div class="card-header-clean">
+    <div class="d-flex align-items-center gap-2">
+      <i data-lucide="git-commit-horizontal" style="width: 18px; height: 18px; color: var(--navy-900);"></i>
+      <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Application Tracking Timeline</h3>
+    </div>
+    <div class="small text-muted">
+      Submitted: <strong>{{ application.submitted_at.strftime('%d %b %Y, %I:%M %p') }}</strong> &bull;
+      Last Status Update: <strong>{{ application.status_updated_at.strftime('%d %b %Y, %I:%M %p') }}</strong>
+    </div>
+  </div>
+  <div class="card-body-clean">
+    <div class="tracking-timeline">
+      {% for item in timeline %}
+      <div class="timeline-step {{ item.state }}">
+        <div class="timeline-icon-ring">
+          {% if item.state == 'completed' %}
+            <i data-lucide="check" style="width: 16px; height: 16px;"></i>
+          {% elif item.state == 'rejected' %}
+            <i data-lucide="x" style="width: 16px; height: 16px;"></i>
+          {% elif item.state == 'active' %}
+            <i data-lucide="clock" style="width: 16px; height: 16px;"></i>
+          {% else %}
+            {{ item.step }}
+          {% endif %}
+        </div>
+        <div class="fw-bold small" style="color: var(--navy-900);">{{ item.step }}. {{ item.title }}</div>
+        <div class="text-muted mt-1" style="font-size: 0.8rem;">{{ item.subtitle }}</div>
+        {% if item.timestamp %}
+          <div class="mt-2 fw-medium" style="font-size: 0.74rem; color: var(--navy-700);">
+            {{ item.timestamp.strftime('%d %b %Y, %I:%M %p') }}
+          </div>
+        {% endif %}
+        {% if item.remarks %}
+          <div class="mt-1 small text-secondary fst-italic">{{ item.remarks }}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Left: Application Details & Supporting Documents -->
+  <div class="col-lg-5 d-flex flex-column gap-4 no-print">
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Application Summary</h3>
+      </div>
+      <div class="card-body-clean">
+        <dl class="row g-2 mb-0 small">
+          <dt class="col-5 text-muted fw-normal">Application ID</dt>
+          <dd class="col-7 mb-0 fw-bold" style="color: var(--navy-900);">{{ application.application_code }}</dd>
+
+          <dt class="col-5 text-muted fw-normal">Leave Type</dt>
+          <dd class="col-7 mb-0 fw-medium">{{ application.leave_type }}</dd>
+
+          <dt class="col-5 text-muted fw-normal">Duration</dt>
+          <dd class="col-7 mb-0 fw-medium">
+            {{ application.leave_duration }} ({{ application.formatted_days }})
+            {% if application.half_day_session %}&mdash; {{ application.half_day_session }}{% endif %}
+          </dd>
+
+          <dt class="col-5 text-muted fw-normal">From Date</dt>
+          <dd class="col-7 mb-0 fw-medium">{{ application.start_date.strftime('%d %B %Y') }}</dd>
+
+          <dt class="col-5 text-muted fw-normal">To Date</dt>
+          <dd class="col-7 mb-0 fw-medium">{{ application.end_date.strftime('%d %B %Y') }}</dd>
+
+          <dt class="col-5 text-muted fw-normal">Assigned Mentor</dt>
+          <dd class="col-7 mb-0 fw-medium">
+            {% if application.mentor %}
+              {{ application.mentor.mentor_name }} ({{ application.mentor_id }})
+            {% else %}
+              {{ application.mentor_id }}
+            {% endif %}
+          </dd>
+
+          <dt class="col-5 text-muted fw-normal">Submitted On</dt>
+          <dd class="col-7 mb-0">{{ application.submitted_at.strftime('%d %b %Y, %I:%M %p') }}</dd>
+
+          {% if application.reviewed_at %}
+          <dt class="col-5 text-muted fw-normal">Reviewed On</dt>
+          <dd class="col-7 mb-0">{{ application.reviewed_at.strftime('%d %b %Y, %I:%M %p') }}</dd>
+          {% endif %}
+
+          <dt class="col-5 text-muted fw-normal">Status Updated</dt>
+          <dd class="col-7 mb-0">{{ application.status_updated_at.strftime('%d %b %Y, %I:%M %p') }}</dd>
+
+          <dt class="col-5 text-muted fw-normal">Mentor Approval</dt>
+          <dd class="col-7 mb-0 fw-medium">{{ application.mentor_approval_status }}</dd>
+
+          <dt class="col-5 text-muted fw-normal">HOD Approval</dt>
+          <dd class="col-7 mb-0 fw-medium">{{ application.hod_approval_status }}</dd>
+
+          <dt class="col-5 text-muted fw-normal">Mentor Remarks</dt>
+          <dd class="col-7 mb-0">{{ application.mentor_remarks or 'Pending mentor review' }}</dd>
+
+          {% if application.hod_remarks %}
+          <dt class="col-5 text-muted fw-normal">HOD Remarks</dt>
+          <dd class="col-7 mb-0">{{ application.hod_remarks }}</dd>
+          {% endif %}
+        </dl>
+        <hr>
+        <div class="small text-muted mb-1">Stated Reason</div>
+        <div class="small">{{ application.reason_text }}</div>
+      </div>
+    </div>
+
+    <!-- Supporting Documents (Step 1 Proof Only) -->
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Step 1 Supporting Documents ({{ application.documents|length }})</h3>
+      </div>
+      <div class="card-body-clean">
+        {% if application.documents %}
+          <div class="d-flex flex-column gap-2">
+            {% for doc in application.documents %}
+            <div class="doc-queue-item">
+              <div class="doc-thumb">
+                {% if doc.is_image %}
+                  <img src="{{ url_for('documents.view_or_download', doc_id=doc.id) }}" alt="{{ doc.original_filename }}">
+                {% else %}
+                  <i data-lucide="file-text"></i>
+                {% endif %}
+              </div>
+              <div class="flex-grow-1 min-w-0">
+                <div class="fw-semibold text-truncate small">{{ doc.original_filename }}</div>
+                <div class="text-muted" style="font-size: 0.76rem;">{{ doc.document_category }} &bull; {{ doc.human_size }}</div>
+              </div>
+              <div class="d-flex gap-1">
+                <a href="{{ url_for('documents.view_or_download', doc_id=doc.id) }}" target="_blank" class="btn btn-sm btn-soft-blue" title="View">
+                  View
+                </a>
+                <a href="{{ url_for('documents.view_or_download', doc_id=doc.id, download=1) }}" class="btn btn-sm btn-outline-secondary" title="Download">
+                  <i data-lucide="download" style="width: 14px; height: 14px;"></i>
+                </a>
+                {% if application.can_resubmit %}
+                <form method="POST" action="{{ url_for('documents.delete_document', doc_id=doc.id) }}" class="d-inline" onsubmit="return confirm('Remove this document?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove">
+                    <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+                  </button>
+                </form>
+                {% endif %}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No supporting documents were attached to this application.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if application.can_resubmit %}
+    <!-- Resubmission Form when Mentor requested additional proof/changes -->
+    <div class="clean-card border-primary">
+      <div class="card-header-clean" style="background-color: var(--blue-50);">
+        <h3 class="h6 fw-bold mb-0" style="color: #1d4ed8;">Resubmission Required</h3>
+      </div>
+      <div class="card-body-clean">
+        <p class="small text-muted">Update your reason or attach additional supporting proof, then resubmit for mentor review.</p>
+        <form method="POST" action="{{ url_for('leave.resubmit', app_id=application.id) }}" enctype="multipart/form-data" data-loading="true">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label">Updated Reason <span class="text-danger">*</span></label>
+            <textarea name="reason_text" class="form-control" rows="3" minlength="10" required>{{ application.reason_text }}</textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Updated Letter Body</label>
+            <textarea name="letter_body" class="form-control" rows="4">{{ application.letter_body }}</textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Add Supporting Document(s) (PDF, JPG, PNG)</label>
+            <input type="file" name="documents" class="form-control" accept=".pdf,.jpg,.jpeg,.png" multiple>
+            <input type="hidden" name="document_categories" value="Other Document">
+          </div>
+          <button type="submit" class="btn btn-accent w-100" data-loading-btn data-loading-text="Resubmitting...">
+            Resubmit Application
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- STEP 2: Event / Activity Certificate Submission (Unlocked ONLY after Mentor + HOD Approval) -->
+    <div class="clean-card {% if application.is_step2_unlocked %}border-success{% endif %}" id="step2-certificates">
+      <div class="card-header-clean" style="{% if application.is_step2_unlocked %}background-color: #f0fdf4;{% endif %}">
+        <div>
+          <span class="badge {% if application.is_step2_unlocked %}bg-success{% else %}bg-secondary{% endif %} me-1">STEP 2</span>
+          <span class="h6 fw-bold mb-0" style="color: var(--navy-900);">Event / Activity Certificates</span>
+        </div>
+        {% if application.is_step2_unlocked %}
+          <span class="badge bg-success-subtle text-success border border-success-subtle">Unlocked</span>
+        {% else %}
+          <span class="badge bg-warning-subtle text-dark border border-warning-subtle">Locked</span>
+        {% endif %}
+      </div>
+      <div class="card-body-clean">
+        {% if not application.is_step2_unlocked %}
+          <div class="alert alert-light border small mb-0">
+            <div class="fw-semibold mb-1" style="color: var(--navy-900);">Step 2 is Locked</div>
+            <div class="text-muted">
+              Certificate upload is strictly locked until <strong>both</strong> your Mentor and Department HOD approve this Step 1 leave application.
+            </div>
+            <div class="mt-2">
+              <span class="me-2">Mentor: <strong>{{ application.mentor_approval_status }}</strong></span>
+              <span>HOD: <strong>{{ application.hod_approval_status }}</strong></span>
+            </div>
+          </div>
+        {% else %}
+          <p class="small text-muted mb-3">
+            Both Mentor and HOD approvals are complete. Upload one or more achievement/participation certificates linked to this leave event (kept separate from Step 1 leave proof).
+          </p>
+          <form method="POST" action="{{ url_for('leave.upload_certificates', app_id=application.id) }}" enctype="multipart/form-data" class="mb-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Event Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control form-control-sm" name="event_name" placeholder="e.g., Smart India Hackathon 2026" required>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Event Date <span class="text-danger">*</span></label>
+                <input type="date" class="form-control form-control-sm" name="event_date" value="{{ application.start_date.isoformat() }}" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Certificate Category <span class="text-danger">*</span></label>
+                <select class="form-select form-select-sm" name="certificate_category" required>
+                  <option value="">Select Category</option>
+                  {% for cat in certificate_categories %}
+                    <option value="{{ cat }}">{{ cat }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Certificate File(s) (PDF, JPG, PNG) <span class="text-danger">*</span></label>
+              <input type="file" class="form-control form-control-sm" name="certificates" accept=".pdf,.jpg,.jpeg,.png" multiple required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Description (Optional)</label>
+              <textarea class="form-control form-control-sm" name="description" rows="2" placeholder="Optional achievement notes or role..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-success btn-sm w-100">Upload Step 2 Certificate(s)</button>
+          </form>
+
+          {% if application.certificates %}
+            <hr>
+            <div class="small fw-bold mb-2" style="color: var(--navy-900);">Uploaded Certificates ({{ application.certificates|length }})</div>
+            <div class="d-flex flex-column gap-2">
+              {% for cert in application.certificates %}
+              <div class="p-2 rounded border bg-light small">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <div class="min-w-0">
+                    <div class="fw-semibold text-truncate">{{ cert.event_name }}</div>
+                    <div class="text-muted" style="font-size: 0.74rem;">{{ cert.certificate_category }} &bull; {{ cert.event_date.strftime('%d %b %Y') }} &bull; {{ cert.human_size }}</div>
+                    {% if cert.description %}<div class="text-secondary mt-1">{{ cert.description }}</div>{% endif %}
+                  </div>
+                  <div class="d-flex gap-1 flex-shrink-0">
+                    <a href="{{ url_for('documents.view_or_download_certificate', cert_id=cert.id) }}" target="_blank" class="btn btn-sm btn-soft-blue">View</a>
+                    <a href="{{ url_for('documents.view_or_download_certificate', cert_id=cert.id, download=1) }}" class="btn btn-sm btn-outline-secondary">Download</a>
+                  </div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Formal College Leave Letter (Printable) -->
+  <div class="col-lg-7">
+    <div class="letter-paper">
+      <div class="letter-paper-header">
+        <img src="{{ url_for('static', filename='images/mit_mysore_logo.png') }}" alt="Maharaja Institute of Technology Mysuru Logo" style="width: 54px; height: 54px; object-fit: contain;" class="mb-2">
+        <h5>{{ student.college_name }}</h5>
+        <div class="small text-muted">Department of {{ student.department }} &bull; Student Leave Management System</div>
+      </div>
+
+      <div class="d-flex justify-content-between small mb-3">
+        <span><strong>Application ID:</strong> {{ application.application_code }}</span>
+        <span><strong>Date:</strong> {{ application.submitted_at.strftime('%d %B %Y') }}</span>
+      </div>
+
+      <p class="mb-2">
+        <strong>To,</strong><br>
+        {{ application.letter_recipient }},<br>
+        Department of {{ student.department }},<br>
+        {{ student.college_name }}.
+      </p>
+
+      <p class="mb-3"><strong>Subject:</strong> {{ application.letter_subject }}</p>
+
+      <table class="table table-bordered table-sm small mb-3">
+        <tbody>
+          <tr>
+            <th class="bg-light" style="width: 28%;">Student Name</th>
+            <td>{{ student.full_name }}</td>
+            <th class="bg-light" style="width: 20%;">USN</th>
+            <td>{{ student.usn }}</td>
+          </tr>
+          <tr>
+            <th class="bg-light">Department</th>
+            <td>{{ student.department }}</td>
+            <th class="bg-light">Sem &amp; Sec</th>
+            <td>{{ student.semester }} / Sec {{ student.section }}</td>
+          </tr>
+          <tr>
+            <th class="bg-light">Leave Type</th>
+            <td>{{ application.leave_type }}</td>
+            <th class="bg-light">Duration</th>
+            <td>{{ application.leave_duration }} ({{ application.formatted_days }})</td>
+          </tr>
+          <tr>
+            <th class="bg-light">Leave Dates</th>
+            <td colspan="3">
+              {{ application.start_date.strftime('%d %B %Y') }}
+              {% if application.end_date != application.start_date %}
+                to {{ application.end_date.strftime('%d %B %Y') }}
+              {% endif %}
+              {% if application.half_day_session %}
+                ({{ application.half_day_session }} Session)
+              {% endif %}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p class="mb-2">Respected Sir / Madam,</p>
+      {% for para in application.letter_body.split('\n') %}
+        {% if para.strip() %}
+          <p class="mb-2">{{ para.strip() }}</p>
+        {% endif %}
+      {% endfor %}
+
+      <p class="mb-3"><strong>Reason:</strong> {{ application.reason_text }}</p>
+      <p class="mb-4">I kindly request you to grant me leave for the mentioned period. Thanking you.</p>
+
+      <div class="row mt-4 pt-2">
+        <div class="col-6">
+          <div>Yours sincerely,</div>
+          <div class="mt-4">___________________________</div>
+          <div class="fw-bold">{{ student.full_name }}</div>
+          <div class="small text-muted">USN: {{ student.usn }}</div>
+        </div>
+        <div class="col-6 text-end">
+          <div>Class Mentor Endorsement</div>
+          <div class="mt-4">___________________________</div>
+          <div class="small text-muted">Status: {{ application.status }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

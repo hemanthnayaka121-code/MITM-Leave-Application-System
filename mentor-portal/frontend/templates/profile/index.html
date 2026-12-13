@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Mentor Profile - {{ portal_name }}{% endblock %}
+{% block page_title %}Mentor Profile{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Left: Mentor Profile & Photo -->
+  <div class="col-lg-5 d-flex flex-column gap-4">
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h2 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Faculty Profile</h2>
+        <span class="badge bg-success-subtle text-success border border-success-subtle">{{ mentor.status|upper }}</span>
+      </div>
+      <div class="card-body-clean">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="avatar-circle" style="width: 64px; height: 64px; font-size: 1.25rem;">
+            {% if mentor.profile_photo %}
+              <img src="{{ url_for('dashboard.mentor_photo') }}" alt="{{ mentor.mentor_name }}">
+            {% else %}
+              {{ mentor.initials }}
+            {% endif %}
+          </div>
+          <div>
+            <div class="fw-bold fs-5" style="color: var(--navy-900);">{{ mentor.mentor_name }}</div>
+            <div class="text-muted small">{{ mentor.designation }} &bull; {{ mentor.department }}</div>
+          </div>
+        </div>
+
+        <dl class="row g-2 small mb-0">
+          <dt class="col-5 text-muted fw-normal">Employee ID</dt>
+          <dd class="col-7 mb-0 fw-medium">{{ mentor.employee_id or 'N/A' }}</dd>
+          <dt class="col-5 text-muted fw-normal">College Email</dt>
+          <dd class="col-7 mb-0 text-break">{{ mentor.email }}</dd>
+          <dt class="col-5 text-muted fw-normal">Mobile Number</dt>
+          <dd class="col-7 mb-0">{{ mentor.mobile_number or 'Not provided' }}</dd>
+          <dt class="col-5 text-muted fw-normal">My Mentees</dt>
+          <dd class="col-7 mb-0">
+            <a href="{{ url_for('students.index') }}" class="fw-semibold text-decoration-none">{{ assigned_count }} student(s)</a>
+          </dd>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Update Profile Photo -->
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Update Profile Photo</h3>
+      </div>
+      <div class="card-body-clean">
+        <form method="POST" action="{{ url_for('profile.upload_photo') }}" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <input type="file" class="form-control form-control-sm" name="profile_photo" accept=".jpg,.jpeg,.png" required>
+          </div>
+          <button type="submit" class="btn btn-navy btn-sm">Upload Photo</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Settings & Approval History -->
+  <div class="col-lg-7 d-flex flex-column gap-4">
+    <div class="row g-4">
+      <div class="col-md-6">
+        <div class="clean-card h-100">
+          <div class="card-header-clean">
+            <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Update Mobile Number</h3>
+          </div>
+          <div class="card-body-clean">
+            <form method="POST" action="{{ url_for('profile.update_mobile') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="mb-3">
+                <label class="form-label small">Mobile Number</label>
+                <input type="tel" class="form-control" name="mobile_number" value="{{ mentor.mobile_number or '' }}" required>
+              </div>
+              <button type="submit" class="btn btn-navy btn-sm">Save Mobile</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="clean-card h-100">
+          <div class="card-header-clean">
+            <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Notification Settings</h3>
+          </div>
+          <div class="card-body-clean">
+            <form method="POST" action="{{ url_for('profile.notification_settings') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" id="notifyInApp" name="notify_in_app" {% if mentor.notify_in_app %}checked{% endif %}>
+                <label class="form-check-label small" for="notifyInApp">In-Portal Notifications</label>
+              </div>
+              <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" id="notifyEmail" name="notify_email" {% if mentor.notify_email %}checked{% endif %}>
+                <label class="form-check-label small" for="notifyEmail">Email Alerts (when SMTP enabled)</label>
+              </div>
+              <button type="submit" class="btn btn-soft-blue btn-sm">Save Preferences</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Change Password</h3>
+      </div>
+      <div class="card-body-clean">
+        <form method="POST" action="{{ url_for('profile.change_password') }}" class="row g-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="col-md-4">
+            <label class="form-label small">Current Password</label>
+            <input type="password" class="form-control" name="current_password" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small">New Password</label>
+            <input type="password" class="form-control" name="new_password" minlength="8" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small">Confirm Password</label>
+            <input type="password" class="form-control" name="confirm_password" minlength="8" required>
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-navy btn-sm">Update Password</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Recent Approval &amp; Review History</h3>
+      </div>
+      <div class="card-body-clean">
+        {% if approval_history %}
+          <div class="table-responsive">
+            <table class="table table-sm small mb-0">
+              <thead>
+                <tr>
+                  <th>Application</th>
+                  <th>Transition</th>
+                  <th>Remarks</th>
+                  <th>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for h in approval_history %}
+                <tr>
+                  <td class="fw-semibold">{{ h.application.application_code if h.application else h.application_id }}</td>
+                  <td>{{ h.previous_status or '-' }} &rarr; <strong>{{ h.new_status or h.stage }}</strong></td>
+                  <td class="text-muted">{{ h.remarks }}</td>
+                  <td class="text-muted text-nowrap">{{ h.created_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No application review decisions recorded yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "auth/base_auth.html" %}
+{% block title %}Student Registration - {{ portal_name }}{% endblock %}
+{% block card_width_class %}auth-card-wide{% endblock %}
+
+{% block auth_content %}
+<h2 class="h5 fw-bold mb-1" style="color: var(--navy-900);">Student Account Verification &amp; Registration</h2>
+<p class="text-muted small mb-4">Enter your USN to automatically retrieve your mentor-registered details and assigned mentor.</p>
+
+<form id="studentRegisterForm" method="POST" action="{{ url_for('auth.register') }}" data-loading="true" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="row g-3">
+    <!-- Step 1: USN Lookup -->
+    <div class="col-12">
+      <label for="usn" class="form-label">USN <span class="text-danger">*</span></label>
+      <div class="input-group">
+        <input type="text" class="form-control text-uppercase" id="usn" name="usn" value="{{ form_data.get('usn', '') }}" placeholder="Enter your USN (e.g., 4SF23CS001)" required autofocus>
+        <button type="button" class="btn btn-navy" id="lookupUsnBtn">Find My Record</button>
+      </div>
+      <div id="usnLookupError" class="alert alert-danger small py-2 mt-2 d-none mb-0"></div>
+    </div>
+
+    <!-- Step 2-5: Fetched Read-Only Student & Mentor Details -->
+    <div class="col-12 d-none" id="menteeRecordCard">
+      <div class="p-3 rounded border" style="background-color: #f8fbff; border-color: #bfdbfe !important;">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge bg-success-subtle text-success border border-success-subtle">Record Verified from Mentor Portal</span>
+          <span class="small text-muted">Read-only</span>
+        </div>
+        <div class="row g-2 small">
+          <div class="col-md-6">
+            <div class="text-muted">Student Name</div>
+            <div class="fw-bold" style="color: var(--navy-900);" id="fetchedStudentName">-</div>
+          </div>
+          <div class="col-md-6">
+            <div class="text-muted">Semester</div>
+            <div class="fw-bold" style="color: var(--navy-900);" id="fetchedSemester">-</div>
+          </div>
+          <div class="col-md-6">
+            <div class="text-muted">Department</div>
+            <div class="fw-semibold" style="color: var(--navy-900);" id="fetchedDepartment">-</div>
+          </div>
+          <div class="col-md-6">
+            <div class="text-muted">Assigned Mentor</div>
+            <div class="fw-bold text-primary" id="fetchedMentorDisplay">-</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 6: Identity Verification & Portal Credentials -->
+    <div class="col-md-6">
+      <label for="mobile_number" class="form-label">Registered Mobile Number <span class="text-danger">*</span></label>
+      <input type="tel" class="form-control" id="mobile_number" name="mobile_number" value="{{ form_data.get('mobile_number', '') }}" placeholder="Must match mentor's record" required>
+    </div>
+    <div class="col-md-6">
+      <label for="college_email" class="form-label">College Email <span class="text-danger">*</span></label>
+      <input type="email" class="form-control" id="college_email" name="college_email" value="{{ form_data.get('college_email', '') }}" placeholder="student@college.edu" required>
+    </div>
+
+    <div class="col-6 col-md-3">
+      <label for="section" class="form-label">Section <span class="text-danger">*</span></label>
+      <select class="form-select" id="section" name="section" required>
+        <option value="">Sec</option>
+        {% for sec in sections %}
+          <option value="{{ sec }}" {% if form_data.get('section', 'A') == sec %}selected{% endif %}>{{ sec }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-3">
+      <label for="academic_year" class="form-label">Academic Year <span class="text-danger">*</span></label>
+      <select class="form-select" id="academic_year" name="academic_year" required>
+        <option value="">Year</option>
+        {% for yr in academic_years %}
+          <option value="{{ yr }}" {% if form_data.get('academic_year', '2026-27') == yr %}selected{% endif %}>{{ yr }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label for="password" class="form-label">Password <span class="text-danger">*</span></label>
+      <input type="password" class="form-control" id="password" name="password" placeholder="Min 8 chars" minlength="8" required>
+    </div>
+    <div class="col-md-3">
+      <label for="confirm_password" class="form-label">Confirm Password <span class="text-danger">*</span></label>
+      <input type="password" class="form-control" id="confirm_password" name="confirm_password" placeholder="Re-enter" minlength="8" required>
+    </div>
+
+    <!-- Step 7: Student Confirmation -->
+    <div class="col-12">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="confirmDetails" name="confirm_details" value="1" {% if form_data.get('confirm_details') %}checked{% endif %} required>
+        <label class="form-check-label small" for="confirmDetails">
+          I confirm that my fetched student details and assigned mentor are accurate and belong to me.
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <button type="submit" class="btn btn-navy w-100 py-2 mt-4" id="submitRegisterBtn" data-loading-btn data-loading-text="Verifying &amp; Activating...">
+    Confirm &amp; Activate Student Account
+  </button>
+</form>
+
+<hr class="my-4">
+<div class="text-center small text-muted">
+  Already activated your account?
+  <a href="{{ url_for('auth.login') }}" class="fw-semibold text-decoration-none" style="color: var(--blue-600);">Sign In Here</a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/register.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Rejected Documents - {{ portal_name }}{% endblock %}
+{% block page_title %}Rejected Documents &mdash; {{ coordinator.department }}{% endblock %}
+
+{% block content %}
+<div class="clean-card">
+  <div class="card-header-clean">
+    <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Rejected Submissions &amp; Documents ({{ applications|length }})</h3>
+    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Coordinator &amp; Step 1 Rejections</span>
+  </div>
+  {% if applications %}
+  <div class="table-responsive">
+    <table class="table table-portal mb-0">
+      <thead>
+        <tr>
+          <th>Application ID</th>
+          <th>Student &amp; USN</th>
+          <th>Leave Type &amp; Dates</th>
+          <th>Remarks / Reason</th>
+          <th>Status</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+        <tr>
+          <td class="fw-bold" style="color: var(--navy-900);">{{ app.application_code }}</td>
+          <td class="small">{{ app.student.full_name }} ({{ app.student.usn }})</td>
+          <td class="small">
+            <div>{{ app.leave_type }}</div>
+            <div class="text-muted" style="font-size: 0.74rem;">{{ app.start_date.strftime('%d %b %Y') }} &rarr; {{ app.end_date.strftime('%d %b %Y') }}</div>
+          </td>
+          <td class="small text-secondary">{{ app.coordinator_remarks or app.hod_remarks or app.mentor_remarks or '—' }}</td>
+          <td><span class="status-badge status-rejected">{{ 'Coordinator Rejected' if app.coordinator_status == 'Rejected' else 'Rejected' }}</span></td>
+          <td class="text-end">
+            {% if app.is_step2_unlocked %}
+              <a href="{{ url_for('sections.examine_application', app_id=app.id) }}" class="btn btn-sm btn-soft-blue">View</a>
+            {% else %}
+              <span class="small text-muted">Step 1 Rejected</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body-clean text-center py-5 text-muted small">
+    No rejected applications or certificates found for <strong>{{ coordinator.department }}</strong>.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

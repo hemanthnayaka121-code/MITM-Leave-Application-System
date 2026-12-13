@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Student Profile - {{ portal_name }}{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Left Column: Profile Card & Avatar Upload -->
+  <div class="col-lg-4 d-flex flex-column gap-4">
+    <div class="clean-card text-center">
+      <div class="card-body-clean py-4">
+        <div class="avatar-circle avatar-lg mx-auto mb-3">
+          {% if student.profile_picture %}
+            <img src="{{ url_for('documents.profile_avatar') }}" alt="{{ student.full_name }}">
+          {% else %}
+            {{ student.initials }}
+          {% endif %}
+        </div>
+        <h2 class="h5 fw-bold mb-1" style="color: var(--navy-900);">{{ student.full_name }}</h2>
+        <div class="text-muted small mb-2">{{ student.usn }}</div>
+        <span class="badge rounded-pill" style="background-color: var(--blue-50); color: var(--navy-900); border: 1px solid var(--blue-100);">
+          {{ student.department }}
+        </span>
+
+        <hr class="my-4">
+        <form method="POST" action="{{ url_for('profile.upload_picture') }}" enctype="multipart/form-data" data-loading="true" class="text-start">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="profilePictureInput" class="form-label small">Update Profile Picture (JPG, JPEG, PNG)</label>
+          <input type="file" class="form-control form-control-sm mb-2" id="profilePictureInput" name="profile_picture" accept=".jpg,.jpeg,.png" required>
+          <button type="submit" class="btn btn-soft-blue btn-sm w-100" data-loading-btn data-loading-text="Uploading...">
+            Upload New Picture
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Verified Academic Information (Read-only) -->
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Academic Information</h3>
+        <span class="badge bg-light text-secondary border">Locked</span>
+      </div>
+      <div class="card-body-clean">
+        <p class="text-muted small mb-3">USN and academic enrollment details are verified by the institution and cannot be edited directly.</p>
+        <dl class="row g-2 mb-0 small">
+          <dt class="col-5 text-muted fw-normal">USN</dt>
+          <dd class="col-7 mb-0 fw-semibold">{{ student.usn }}</dd>
+
+          <dt class="col-5 text-muted fw-normal">College</dt>
+          <dd class="col-7 mb-0">{{ student.college_name }}</dd>
+
+          <dt class="col-5 text-muted fw-normal">Department</dt>
+          <dd class="col-7 mb-0">{{ student.department }}</dd>
+
+          <dt class="col-5 text-muted fw-normal">Semester</dt>
+          <dd class="col-7 mb-0">{{ student.semester }}</dd>
+
+          <dt class="col-5 text-muted fw-normal">Section</dt>
+          <dd class="col-7 mb-0">{{ student.section }}</dd>
+
+          <dt class="col-5 text-muted fw-normal">Academic Year</dt>
+          <dd class="col-7 mb-0">{{ student.academic_year }}</dd>
+
+          <dt class="col-5 text-muted fw-normal">Assigned Mentor</dt>
+          <dd class="col-7 mb-0 fw-medium">
+            {% if student.mentor %}
+              {{ student.mentor.mentor_name }} ({{ student.mentor_id }})
+            {% else %}
+              {{ student.mentor_id }}
+            {% endif %}
+          </dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Editable Contact Details & Security -->
+  <div class="col-lg-8 d-flex flex-column gap-4">
+    <!-- Mobile Number Update -->
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Personal Contact Information</h3>
+      </div>
+      <div class="card-body-clean">
+        <form method="POST" action="{{ url_for('profile.update_mobile') }}" data-loading="true" class="row g-3 align-items-end">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="col-md-6">
+            <label class="form-label">Full Name</label>
+            <div class="readonly-field">{{ student.full_name }}</div>
+          </div>
+          <div class="col-md-6">
+            <label for="mobileNumber" class="form-label">Mobile Number <span class="text-danger">*</span></label>
+            <input type="tel" class="form-control" id="mobileNumber" name="mobile_number" value="{{ student.mobile_number }}" required>
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-navy btn-sm px-4" data-loading-btn data-loading-text="Saving...">
+              Update Mobile Number
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Email Update Subject to Verification -->
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">College Email Address</h3>
+        <span class="badge bg-success-subtle text-success border border-success-subtle">Verified</span>
+      </div>
+      <div class="card-body-clean">
+        <div class="mb-3">
+          <label class="form-label small text-muted">Current Verified Email</label>
+          <div class="readonly-field">{{ student.college_email }}</div>
+        </div>
+
+        {% if student.pending_email %}
+          <div class="alert alert-info small">
+            Pending email change to <strong>{{ student.pending_email }}</strong> is awaiting verification.
+            {% if pending_verification_url %}
+              <div class="mt-2">
+                <a href="{{ pending_verification_url }}" class="btn btn-sm btn-accent">Verify Email Now (Dev Preview)</a>
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('profile.request_email_change') }}" data-loading="true" class="row g-3 align-items-end">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="col-md-8">
+            <label for="newEmail" class="form-label">New College Email (Requires Verification)</label>
+            <input type="email" class="form-control" id="newEmail" name="new_email" placeholder="new.email@college.edu" required>
+          </div>
+          <div class="col-md-4">
+            <button type="submit" class="btn btn-soft-blue w-100" data-loading-btn data-loading-text="Sending...">
+              Request Email Update
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Change Password -->
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Change Password</h3>
+      </div>
+      <div class="card-body-clean">
+        <form method="POST" action="{{ url_for('profile.change_password') }}" data-loading="true">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label for="currentPassword" class="form-label">Current Password</label>
+              <input type="password" class="form-control" id="currentPassword" name="current_password" required>
+            </div>
+            <div class="col-md-4">
+              <label for="newPassword" class="form-label">New Password</label>
+              <input type="password" class="form-control" id="newPassword" name="new_password" minlength="8" placeholder="Min 8 chars, letters & numbers" required>
+            </div>
+            <div class="col-md-4">
+              <label for="confirmNewPassword" class="form-label">Confirm New Password</label>
+              <input type="password" class="form-control" id="confirmNewPassword" name="confirm_password" minlength="8" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-navy btn-sm px-4 mt-3" data-loading-btn data-loading-text="Updating...">
+            Change Password
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

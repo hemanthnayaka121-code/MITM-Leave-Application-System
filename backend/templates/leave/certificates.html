@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Step 2: Event Certificates - {{ portal_name }}{% endblock %}
+{% block page_title %}Step 2: Event &amp; Activity Certificates{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h2 class="h4 fw-bold mb-1" style="color: var(--navy-900);">Step 2: Certificate Submission</h2>
+    <p class="text-muted small mb-0">Upload participation, winner, or achievement certificates after both your Mentor and Department HOD approve Step 1.</p>
+  </div>
+  <a href="{{ url_for('leave.apply') }}" class="btn btn-navy btn-sm align-self-start">New Step 1 Application</a>
+</div>
+
+<!-- Step 1 Approval Gate Overview -->
+<div class="clean-card mb-4">
+  <div class="card-header-clean">
+    <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Step 1 Applications &amp; Step 2 Unlock Status</h3>
+  </div>
+  {% if applications %}
+  <div class="table-responsive">
+    <table class="table table-portal mb-0">
+      <thead>
+        <tr>
+          <th>Application ID</th>
+          <th>Leave Type &amp; Dates</th>
+          <th>Mentor Status</th>
+          <th>HOD Status</th>
+          <th>Step 2 Access</th>
+          <th>Certificates</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+        <tr>
+          <td class="fw-bold" style="color: var(--navy-900);">{{ app.application_code }}</td>
+          <td>
+            <div class="fw-medium">{{ app.leave_type }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">{{ app.start_date.strftime('%d %b %Y') }} &rarr; {{ app.end_date.strftime('%d %b %Y') }}</div>
+          </td>
+          <td>
+            <span class="status-badge status-{{ app.mentor_approval_status|lower|replace(' ', '-') }}">
+              {{ app.mentor_approval_status }}
+            </span>
+          </td>
+          <td>
+            <span class="status-badge status-{{ app.hod_approval_status|lower|replace(' ', '-') }}">
+              {{ app.hod_approval_status }}
+            </span>
+          </td>
+          <td>
+            {% if app.is_step2_unlocked %}
+              <span class="badge bg-success-subtle text-success border border-success-subtle">Unlocked</span>
+            {% else %}
+              <span class="badge bg-warning-subtle text-dark border border-warning-subtle">Locked</span>
+            {% endif %}
+          </td>
+          <td>{{ app.certificates|length }} uploaded</td>
+          <td class="text-end">
+            {% if app.is_step2_unlocked %}
+              <a href="{{ url_for('leave.detail', app_id=app.id) }}#step2-certificates" class="btn btn-sm btn-success">Upload Certificate</a>
+            {% else %}
+              <a href="{{ url_for('leave.detail', app_id=app.id) }}" class="btn btn-sm btn-soft-blue">View Step 1</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body-clean text-muted small">No leave applications submitted yet.</div>
+  {% endif %}
+</div>
+
+<!-- Uploaded Certificate History -->
+<div class="clean-card">
+  <div class="card-header-clean">
+    <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Uploaded Certificate History ({{ certificates|length }})</h3>
+  </div>
+  {% if certificates %}
+  <div class="table-responsive">
+    <table class="table table-portal mb-0">
+      <thead>
+        <tr>
+          <th>Linked App ID</th>
+          <th>Event Name</th>
+          <th>Event Date</th>
+          <th>Category</th>
+          <th>File</th>
+          <th>Uploaded</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cert in certificates %}
+        <tr>
+          <td class="fw-bold" style="color: var(--navy-900);">{{ cert.application.application_code }}</td>
+          <td>
+            <div class="fw-semibold">{{ cert.event_name }}</div>
+            {% if cert.description %}<div class="text-muted small">{{ cert.description }}</div>{% endif %}
+          </td>
+          <td>{{ cert.event_date.strftime('%d %b %Y') }}</td>
+          <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ cert.certificate_category }}</span></td>
+          <td class="small">{{ cert.original_filename }} ({{ cert.human_size }})</td>
+          <td class="text-muted small">{{ cert.uploaded_at.strftime('%d %b %Y') }}</td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('documents.view_or_download_certificate', cert_id=cert.id) }}" target="_blank" class="btn btn-sm btn-soft-blue">View</a>
+            <a href="{{ url_for('documents.view_or_download_certificate', cert_id=cert.id, download=1) }}" class="btn btn-sm btn-outline-secondary">Download</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body-clean text-muted small">No Step 2 certificates have been uploaded yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

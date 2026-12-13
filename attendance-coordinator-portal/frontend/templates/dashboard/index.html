@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - {{ portal_name }}{% endblock %}
+{% block page_title %}Attendance Coordinator Dashboard{% endblock %}
+
+{% block content %}
+<div class="coord-banner mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+      <div class="small text-uppercase opacity-75">Attendance Coordinator &bull; {{ coordinator.department }}</div>
+      <h2 class="h4 fw-bold mb-1">Welcome, {{ coordinator.full_name }}</h2>
+      <div class="small opacity-75">
+        Connected to shared database &bull; Department: {{ coordinator.department }}
+        {% if summary.department_hod %}
+          &bull; HOD: {{ summary.department_hod.full_name }} ({{ summary.department_hod.hod_id }})
+        {% endif %}
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <span class="badge bg-success-subtle text-success border border-success-subtle">{{ coordinator.status|upper }}</span>
+      <div class="px-3 py-2 rounded" style="background: rgba(255,255,255,0.14); border: 1px solid rgba(147,197,253,0.4);">
+        <span class="small opacity-75">Coordinator ID:</span>
+        <strong class="ms-1">{{ coordinator.coordinator_id }}</strong>
+      </div>
+      <button type="button" class="btn btn-light btn-sm fw-semibold" data-copy-coordinator-id="{{ coordinator.coordinator_id }}">Copy ID</button>
+    </div>
+  </div>
+</div>
+
+<!-- Department Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="stat-card h-100">
+      <div class="text-muted small fw-medium mb-1">Department Mentors</div>
+      <div class="h3 fw-bold mb-0" style="color: var(--navy-900);">{{ summary.total_mentors }}</div>
+      <div class="text-muted mt-1" style="font-size: 0.75rem;">{{ summary.active_mentors }} active</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card h-100">
+      <div class="text-muted small fw-medium mb-1">Student Records</div>
+      <div class="h3 fw-bold mb-0 text-primary">{{ summary.total_students }}</div>
+      <div class="text-muted mt-1" style="font-size: 0.75rem;">Enrolled in {{ coordinator.department }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card h-100">
+      <div class="text-muted small fw-medium mb-1">Submitted Certificates</div>
+      <div class="h3 fw-bold mb-0 text-success">{{ summary.pending_certificates_count }}</div>
+      <div class="text-muted mt-1" style="font-size: 0.75rem;">Step 2 activity records</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card h-100">
+      <div class="text-muted small fw-medium mb-1">Approved Leaves</div>
+      <div class="h3 fw-bold mb-0" style="color: #15803d;">{{ summary.approved_leaves }}</div>
+      <div class="text-muted mt-1" style="font-size: 0.75rem;">Out of {{ summary.total_applications }} applications</div>
+    </div>
+  </div>
+</div>
+
+<!-- Coordinator Metadata & Department Snapshot -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="clean-card h-100">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Coordinator Assignment Details</h3>
+        <a href="{{ url_for('sections.profile') }}" class="btn btn-soft-blue btn-sm">My Profile</a>
+      </div>
+      <div class="card-body-clean">
+        <dl class="row g-2 small mb-0">
+          <dt class="col-5 text-muted fw-normal">Unique Coordinator ID</dt>
+          <dd class="col-7 mb-0 fw-bold" style="color: var(--navy-900);">{{ coordinator.coordinator_id }}</dd>
+          <dt class="col-5 text-muted fw-normal">Full Name</dt>
+          <dd class="col-7 mb-0 fw-semibold">{{ coordinator.full_name }}</dd>
+          <dt class="col-5 text-muted fw-normal">Email</dt>
+          <dd class="col-7 mb-0">{{ coordinator.email }}</dd>
+          <dt class="col-5 text-muted fw-normal">Mobile Number</dt>
+          <dd class="col-7 mb-0">{{ coordinator.mobile_number }}</dd>
+          <dt class="col-5 text-muted fw-normal">Assigned Department</dt>
+          <dd class="col-7 mb-0">{{ coordinator.department }}</dd>
+          <dt class="col-5 text-muted fw-normal">Account Status</dt>
+          <dd class="col-7 mb-0"><span class="status-badge status-{{ coordinator.status }}">{{ coordinator.status|capitalize }}</span></dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="clean-card h-100">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Portal Architecture &amp; Integration</h3>
+        <a href="{{ url_for('sections.reports') }}" class="btn btn-soft-blue btn-sm">Reports</a>
+      </div>
+      <div class="card-body-clean small">
+        <p class="text-muted mb-3">
+          This Attendance Coordinator Portal is initialized with separate authentication and connected to the shared college database without modifying Student, Mentor, or HOD routing.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{{ url_for('sections.department_mentors') }}" class="btn btn-sm btn-soft-blue">Department Mentors ({{ summary.total_mentors }})</a>
+          <a href="{{ url_for('sections.student_records') }}" class="btn btn-sm btn-soft-blue">Student Records ({{ summary.total_students }})</a>
+          <a href="{{ url_for('sections.pending_certificates') }}" class="btn btn-sm btn-soft-blue">Pending Certificates ({{ summary.pending_certificates_count }})</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

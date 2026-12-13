@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+{% block title %}Apply for Leave - {{ portal_name }}{% endblock %}
+{% block page_title %}Apply for Leave{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4 no-print">
+  <div>
+    <h2 class="h4 fw-bold mb-1" style="color: var(--navy-900);">New Leave Application</h2>
+    <p class="text-muted small mb-0">Complete the leave details below. Your formal leave letter is generated automatically and can be edited or previewed before submission.</p>
+  </div>
+  <a href="{{ url_for('leave.my_applications') }}" class="btn btn-outline-secondary btn-sm align-self-start">
+    View My Applications
+  </a>
+</div>
+
+<form id="leaveApplyForm" method="POST" action="{{ url_for('leave.apply') }}" enctype="multipart/form-data" data-loading="true" novalidate class="no-print">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="row g-4">
+    <!-- Left Column: Student Info + Leave Details + Documents -->
+    <div class="col-lg-7 d-flex flex-column gap-4">
+      <!-- Auto-populated Student Information -->
+      <div class="clean-card">
+        <div class="card-header-clean">
+          <div class="d-flex align-items-center gap-2">
+            <i data-lucide="user-check" style="width: 18px; height: 18px; color: var(--navy-900);"></i>
+            <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Student Information (Auto-Retrieved)</h3>
+          </div>
+          <span class="badge bg-light text-secondary border">Verified Record</span>
+        </div>
+        <div class="card-body-clean">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="form-label text-muted small mb-1">Student Name</div>
+              <div class="readonly-field">{{ student.full_name }}</div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-label text-muted small mb-1">USN</div>
+              <div class="readonly-field">{{ student.usn }}</div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-label text-muted small mb-1">Department</div>
+              <div class="readonly-field">{{ student.department }}</div>
+            </div>
+            <div class="col-md-3">
+              <div class="form-label text-muted small mb-1">Semester</div>
+              <div class="readonly-field">{{ student.semester }}</div>
+            </div>
+            <div class="col-md-3">
+              <div class="form-label text-muted small mb-1">Section</div>
+              <div class="readonly-field">{{ student.section }}</div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-label text-muted small mb-1">College Name</div>
+              <div class="readonly-field">{{ student.college_name }}</div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-label text-muted small mb-1">Assigned Class Mentor (Auto-Routed)</div>
+              <div class="readonly-field" style="background-color: var(--blue-50); border-color: var(--blue-100); color: var(--navy-900);">
+                {% if student.mentor %}
+                  {{ student.mentor.mentor_name }} ({{ student.mentor_id }})
+                {% else %}
+                  {{ student.mentor_id }}
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- A, B, C: Leave Type, Duration & Dates -->
+      <div class="clean-card">
+        <div class="card-header-clean">
+          <div class="d-flex align-items-center gap-2">
+            <i data-lucide="calendar-days" style="width: 18px; height: 18px; color: var(--navy-900);"></i>
+            <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Leave Category &amp; Date Schedule</h3>
+          </div>
+        </div>
+        <div class="card-body-clean">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="leaveType" class="form-label">A. Leave Type <span class="text-danger">*</span></label>
+              <select class="form-select" id="leaveType" name="leave_type" required>
+                <option value="">Select leave type</option>
+                {% for lt in leave_types %}
+                  <option value="{{ lt }}" {% if form_data.get('leave_type') == lt %}selected{% endif %}>{{ lt }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label for="leaveDuration" class="form-label">B. Leave Duration <span class="text-danger">*</span></label>
+              <select class="form-select" id="leaveDuration" name="leave_duration" required>
+                {% for ld in leave_durations %}
+                  <option value="{{ ld }}" {% if (form_data.get('leave_duration') or 'Full Day') == ld %}selected{% endif %}>{{ ld }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-md-4">
+              <label for="startDate" class="form-label">Leave Start Date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control" id="startDate" name="start_date" value="{{ form_data.get('start_date') or today_iso }}" required>
+            </div>
+
+            <div class="col-md-4">
+              <label for="endDate" class="form-label">Leave End Date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control" id="endDate" name="end_date" value="{{ form_data.get('end_date') or today_iso }}" required>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Total Calculated Days</label>
+              <div class="readonly-field d-flex align-items-center justify-content-between" style="background-color: var(--blue-50); border-color: var(--blue-100); color: var(--navy-900);">
+                <span id="totalDaysDisplay" class="fw-bold">1 Day</span>
+                <i data-lucide="calculator" style="width: 16px; height: 16px;"></i>
+              </div>
+              <div class="form-text" id="dateCalculationHint">Single full academic day</div>
+            </div>
+
+            <div class="col-md-6 d-none" id="halfDaySessionGroup">
+              <label for="halfDaySession" class="form-label">Half-Day Session <span class="text-danger">*</span></label>
+              <select class="form-select" id="halfDaySession" name="half_day_session">
+                {% for sess in half_day_sessions %}
+                  <option value="{{ sess }}" {% if form_data.get('half_day_session') == sess %}selected{% endif %}>{{ sess }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- D: Reason & Suggested Formal Statement -->
+      <div class="clean-card">
+        <div class="card-header-clean">
+          <div class="d-flex align-items-center gap-2">
+            <i data-lucide="message-square-text" style="width: 18px; height: 18px; color: var(--navy-900);"></i>
+            <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">D. Reason for Leave</h3>
+          </div>
+        </div>
+        <div class="card-body-clean">
+          <div class="mb-3">
+            <label for="predefinedReason" class="form-label">Predefined Reason Templates (Optional)</label>
+            <select class="form-select" id="predefinedReason" name="predefined_reason">
+              <option value="">-- Choose a suggested reason template to auto-fill --</option>
+              {% for item in predefined_reasons %}
+                <option value="{{ item.label }}" data-sentence="{{ item.sentence }}" {% if form_data.get('predefined_reason') == item.label %}selected{% endif %}>
+                  {{ item.label }}
+                </option>
+              {% endfor %}
+            </select>
+            <div class="form-text">Selecting a template inserts a formal suggested sentence below that you can edit freely.</div>
+          </div>
+
+          <div>
+            <label for="reasonText" class="form-label">Detailed Explanation <span class="text-danger">*</span></label>
+            <textarea class="form-control" id="reasonText" name="reason_text" rows="4" minlength="10" placeholder="Explain the reason for your leave clearly..." required>{{ form_data.get('reason_text', '') }}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- E: Supporting Documents Upload -->
+      <div class="clean-card">
+        <div class="card-header-clean">
+          <div class="d-flex align-items-center gap-2">
+            <i data-lucide="paperclip" style="width: 18px; height: 18px; color: var(--navy-900);"></i>
+            <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">E. Supporting Documents</h3>
+          </div>
+          <span class="text-muted small">PDF, JPG, JPEG, PNG &bull; Max 5 MB each</span>
+        </div>
+        <div class="card-body-clean">
+          <div class="alert alert-danger d-none small" id="docClientError"></div>
+
+          <input type="file" id="documentFileInput" name="documents" class="d-none" accept=".pdf,.jpg,.jpeg,.png" multiple>
+          <input type="file" id="replaceFileInput" class="d-none" accept=".pdf,.jpg,.jpeg,.png">
+
+          <div class="upload-dropzone mb-3" id="uploadDropzone">
+            <i data-lucide="upload-cloud" class="mb-2" style="width: 30px; height: 30px; color: var(--blue-600);"></i>
+            <div class="fw-semibold small" style="color: var(--navy-900);">Click to browse or drag &amp; drop supporting documents</div>
+            <div class="text-muted" style="font-size: 0.78rem;">
+              Medical certificates, prescriptions, hospital bills, hackathon invitations, workshop certificates, or event proofs
+            </div>
+          </div>
+
+          <div id="documentQueue" class="d-flex flex-column gap-2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Leave Letter Editor & Actions -->
+    <div class="col-lg-5">
+      <div class="clean-card sticky-lg-top" style="top: 84px;">
+        <div class="card-header-clean">
+          <div class="d-flex align-items-center gap-2">
+            <i data-lucide="file-text" style="width: 18px; height: 18px; color: var(--navy-900);"></i>
+            <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Formal Leave Letter</h3>
+          </div>
+          <button type="button" id="regenerateLetterBtn" class="btn btn-sm btn-soft-blue">
+            Auto-Generate
+          </button>
+        </div>
+        <div class="card-body-clean">
+          <div class="mb-3">
+            <label for="letterRecipient" class="form-label">To (Assigned Mentor - Locked)</label>
+            <input type="text" class="form-control bg-light" id="letterRecipient" name="letter_recipient" value="{% if student.mentor %}The Class Mentor ({{ student.mentor.mentor_name }}){% else %}The Class Mentor{% endif %}" readonly>
+            <div class="form-text">Automatically routed to Mentor ID <strong>{{ student.mentor_id }}</strong>.</div>
+          </div>
+          <div class="mb-3">
+            <label for="letterSubject" class="form-label">Subject</label>
+            <input type="text" class="form-control" id="letterSubject" name="letter_subject" value="{{ form_data.get('letter_subject') or 'Request for Leave' }}" required>
+          </div>
+          <div class="mb-3">
+            <label for="letterBody" class="form-label">Formal Request Body (Editable Before Submission)</label>
+            <textarea class="form-control" id="letterBody" name="letter_body" rows="8" required>{{ form_data.get('letter_body', '') }}</textarea>
+          </div>
+
+          <div class="d-grid gap-2">
+            <div class="row g-2">
+              <div class="col-6">
+                <button type="button" id="previewLetterBtn" class="btn btn-soft-blue w-100 d-flex align-items-center justify-content-center gap-1">
+                  <i data-lucide="eye" style="width: 16px; height: 16px;"></i>
+                  <span>Preview Letter</span>
+                </button>
+              </div>
+              <div class="col-6">
+                <button type="button" id="downloadDraftPdfBtn" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-1">
+                  <i data-lucide="download" style="width: 16px; height: 16px;"></i>
+                  <span>Download PDF</span>
+                </button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-navy py-2 d-flex align-items-center justify-content-center gap-2" data-loading-btn data-loading-text="Submitting Application...">
+              <i data-lucide="send" style="width: 17px; height: 17px;"></i>
+              <span>Submit Leave Application</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<!-- Hidden form for live PDF preview/download before saving -->
+<form id="draftPdfForm" method="POST" action="{{ url_for('leave.preview_pdf') }}" class="d-none">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="leave_type">
+  <input type="hidden" name="leave_duration">
+  <input type="hidden" name="start_date">
+  <input type="hidden" name="end_date">
+  <input type="hidden" name="half_day_session">
+  <input type="hidden" name="reason_text">
+  <input type="hidden" name="letter_recipient">
+  <input type="hidden" name="letter_subject">
+  <input type="hidden" name="letter_body">
+  <input type="hidden" name="download" value="1">
+</form>
+
+<!-- Live Letter Preview Modal (also printable) -->
+<div class="modal fade" id="letterPreviewModal" tabindex="-1" aria-labelledby="letterPreviewModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header no-print">
+        <h5 class="modal-title fw-bold" id="letterPreviewModalLabel" style="color: var(--navy-900);">Formal Leave Letter Preview</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body bg-light">
+        <div class="letter-paper">
+          <div class="letter-paper-header">
+            <img src="{{ url_for('static', filename='images/mit_mysore_logo.png') }}" alt="Maharaja Institute of Technology Mysuru Logo" style="width: 54px; height: 54px; object-fit: contain;" class="mb-2">
+            <h5>{{ student.college_name }}</h5>
+            <div class="small text-muted">Department of {{ student.department }}</div>
+          </div>
+          <div class="d-flex justify-content-between small mb-3">
+            <span><strong>Application Date:</strong> <span id="pvAppDate"></span></span>
+            <span><strong>USN:</strong> {{ student.usn }}</span>
+          </div>
+          <p class="mb-2">
+            <strong>To,</strong><br>
+            <span id="pvRecipient">The Class Mentor</span>,<br>
+            Department of {{ student.department }},<br>
+            {{ student.college_name }}.
+          </p>
+          <p class="mb-3"><strong>Subject:</strong> <span id="pvSubject">Request for Leave</span></p>
+          <table class="table table-bordered table-sm small mb-3">
+            <tbody>
+              <tr>
+                <th class="bg-light" style="width: 28%;">Student Name</th>
+                <td>{{ student.full_name }} ({{ student.usn }})</td>
+              </tr>
+              <tr>
+                <th class="bg-light">Department &amp; Sem</th>
+                <td>{{ student.department }} &bull; {{ student.semester }} Sem, Sec {{ student.section }}</td>
+              </tr>
+              <tr>
+                <th class="bg-light">Leave Type</th>
+                <td id="pvLeaveType">—</td>
+              </tr>
+              <tr>
+                <th class="bg-light">Leave Dates &amp; Days</th>
+                <td><span id="pvLeaveDates">—</span> (<span id="pvTotalDays">—</span>)</td>
+              </tr>
+              <tr>
+                <th class="bg-light">Reason</th>
+                <td id="pvReason">—</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="mb-2">Respected Sir / Madam,</p>
+          <div id="pvLetterBody" class="mb-3"></div>
+          <p class="mb-4">I kindly request you to grant me leave for the stated period. Thanking you.</p>
+          <div class="mt-4 pt-2">
+            <div>Yours sincerely,</div>
+            <div class="mt-4">___________________________</div>
+            <div class="fw-bold">{{ student.full_name }}</div>
+            <div class="small text-muted">USN: {{ student.usn }} | {{ student.semester }} Sem, Section {{ student.section }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer no-print">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Edit Details</button>
+        <button type="button" id="printLetterPreviewBtn" class="btn btn-soft-blue d-inline-flex align-items-center gap-1">
+          <i data-lucide="printer" style="width: 16px; height: 16px;"></i>
+          <span>Print Letter</span>
+        </button>
+        <button type="button" id="modalDownloadPdfBtn" class="btn btn-navy d-inline-flex align-items-center gap-1">
+          <i data-lucide="download" style="width: 16px; height: 16px;"></i>
+          <span>Download PDF</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script id="studentMetaJson" type="application/json">{{ student.to_dict() | tojson }}</script>
+<script id="docCategoriesJson" type="application/json">{{ document_categories | tojson }}</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/apply_leave.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,35 @@
+# Python & Test Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Environment & Local Secrets
+.env
+*.env.local
+.venv/
+venv/
+env/
+
+# IDE & Tooling
+.vscode/
+.idea/
+.firebridge/
+
+# SQLite & Temp DB Files
+*.db
+*.sqlite
+*.sqlite3
+
+# Runtime Uploaded Files (keep directory structure with .gitkeep if present)
+backend/uploads/*
+!backend/uploads/.gitkeep
+mentor-portal/backend/uploads/*
+!mentor-portal/backend/uploads/.gitkeep
+hod-portal/backend/uploads/*
+!hod-portal/backend/uploads/.gitkeep
+attendance-coordinator-portal/backend/uploads/*
+!attendance-coordinator-portal/backend/uploads/.gitkeep

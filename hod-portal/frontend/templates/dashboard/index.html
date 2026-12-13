@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}HOD Dashboard - {{ portal_name }}{% endblock %}
+{% block page_title %}HOD Dashboard{% endblock %}
+
+{% block content %}
+<div class="hod-banner mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+      <div class="small text-uppercase opacity-75">Department Head &bull; {{ hod.department }}</div>
+      <h2 class="h4 fw-bold mb-1">Welcome, {{ hod.full_name }}</h2>
+      <div class="small opacity-75">Employee ID: {{ hod.employee_id }} &bull; Reviewing mentor-approved applications in {{ hod.department }}</div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <a href="{{ url_for('mentors.index') }}" class="btn btn-soft-blue btn-sm fw-semibold">
+        Department Mentors ({{ department_mentors_count }})
+      </a>
+      <div class="px-3 py-2 rounded" style="background: rgba(255,255,255,0.14); border: 1px solid rgba(147,197,253,0.4);">
+        <span class="small opacity-75">HOD ID:</span>
+        <strong class="ms-1">{{ hod.hod_id }}</strong>
+      </div>
+      <button type="button" class="btn btn-light btn-sm fw-semibold" data-copy-hod-id="{{ hod.hod_id }}">Copy ID</button>
+    </div>
+  </div>
+</div>
+
+<!-- 4 Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="text-muted small fw-medium mb-1">Total Applications Received</div>
+      <div class="h3 fw-bold mb-0" style="color: var(--navy-900);">{{ stats.total }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="text-muted small fw-medium mb-1">Pending Applications</div>
+      <div class="h3 fw-bold mb-0" style="color: #c2410c;">{{ stats.pending }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="text-muted small fw-medium mb-1">Approved Applications</div>
+      <div class="h3 fw-bold mb-0 text-success">{{ stats.approved }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="text-muted small fw-medium mb-1">Rejected Applications</div>
+      <div class="h3 fw-bold mb-0 text-danger">{{ stats.rejected }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Department Notifications (if any) -->
+{% if recent_notifications %}
+<div class="clean-card mb-4">
+  <div class="card-header-clean">
+    <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Recent Department Notifications</h3>
+  </div>
+  <div class="card-body-clean d-flex flex-column gap-2">
+    {% for n in recent_notifications %}
+    <div class="p-2 rounded border {% if not n.is_read %}bg-light border-primary-subtle{% endif %} d-flex justify-content-between align-items-start gap-2">
+      <div>
+        <div class="fw-semibold small" style="color: var(--navy-900);">{{ n.title }}</div>
+        <div class="text-muted small">{{ n.message }}</div>
+      </div>
+      {% if not n.is_read %}
+        <span class="badge bg-primary-subtle text-primary">New</span>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Recent Applications Table -->
+<div class="clean-card">
+  <div class="card-header-clean">
+    <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Recent Applications Received from Mentors</h3>
+    <a href="{{ url_for('applications.list_applications') }}" class="btn btn-soft-blue btn-sm">View All</a>
+  </div>
+  {% if stats.recent_applications %}
+  <div class="table-responsive">
+    <table class="table table-portal mb-0">
+      <thead>
+        <tr>
+          <th>Application ID</th>
+          <th>Student Name</th>
+          <th>USN</th>
+          <th>Department</th>
+          <th>Leave Type</th>
+          <th>Leave Dates</th>
+          <th>Mentor Name</th>
+          <th>Mentor Approval Status</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in stats.recent_applications %}
+        <tr>
+          <td class="fw-bold" style="color: var(--navy-900);">{{ app.application_code }}</td>
+          <td class="fw-medium">{{ app.student.full_name }}</td>
+          <td>{{ app.student.usn }}</td>
+          <td class="small">{{ app.student.department }}</td>
+          <td>{{ app.leave_type }}</td>
+          <td class="small text-muted">
+            {{ app.start_date.strftime('%d %b %Y') }}
+            {% if app.end_date != app.start_date %} &rarr; {{ app.end_date.strftime('%d %b %Y') }}{% endif %}
+          </td>
+          <td>{{ app.mentor.mentor_name if app.mentor else app.mentor_id }}</td>
+          <td>
+            <span class="status-badge status-approved">Sent to HOD</span>
+            <span class="status-badge status-{{ app.effective_hod_status|lower }} ms-1">HOD: {{ app.effective_hod_status }}</span>
+          </td>
+          <td class="text-end">
+            <a href="{{ url_for('applications.examine', app_id=app.id) }}" class="btn btn-sm btn-navy">View</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body-clean text-center py-5 text-muted small">
+    No mentor-approved leave applications have been forwarded for {{ hod.department }} yet.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

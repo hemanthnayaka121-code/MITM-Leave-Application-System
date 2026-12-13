@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Department Mentors - {{ portal_name }}{% endblock %}
+{% block page_title %}Department Mentors &mdash; {{ hod.department }}{% endblock %}
+
+{% block content %}
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="stat-card h-100">
+      <div class="text-muted small fw-medium mb-1">Total Department Mentors</div>
+      <div class="h3 fw-bold mb-0" style="color: var(--navy-900);">{{ total_mentors }}</div>
+      <div class="text-muted mt-1" style="font-size: 0.74rem;">Linked to {{ hod.hod_id }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card h-100">
+      <div class="text-muted small fw-medium mb-1">Active Mentors</div>
+      <div class="h3 fw-bold mb-0 text-success">{{ active_mentors }}</div>
+      <div class="text-muted mt-1" style="font-size: 0.74rem;">Reviewing student applications</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card h-100">
+      <div class="text-muted small fw-medium mb-1">Inactive Mentors</div>
+      <div class="h3 fw-bold mb-0 text-secondary">{{ inactive_mentors }}</div>
+      <div class="text-muted mt-1" style="font-size: 0.74rem;">Disabled or suspended</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card h-100">
+      <div class="text-muted small fw-medium mb-1">Department &amp; HOD ID</div>
+      <div class="fw-bold text-primary" style="font-size: 1.05rem;">{{ department_record.department_code if department_record else 'DEPT' }}</div>
+      <div class="text-muted mt-1 text-truncate" style="font-size: 0.74rem;">HOD: {{ hod.hod_id }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Search & Status Filter -->
+<div class="clean-card mb-4">
+  <div class="card-body-clean">
+    <form method="GET" action="{{ url_for('mentors.index') }}" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label small mb-1">Search by Mentor Name or Mentor ID</label>
+        <input type="text" class="form-control" name="q" value="{{ search_query }}" placeholder="e.g., Dr. Priya or MITM-M001">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small mb-1">Account Status</label>
+        <select class="form-select" name="status">
+          <option value="">All Accounts ({{ total_mentors }})</option>
+          <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active ({{ active_mentors }})</option>
+          <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive ({{ inactive_mentors }})</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-navy flex-grow-1">Search</button>
+        {% if search_query or status_filter %}
+          <a href="{{ url_for('mentors.index') }}" class="btn btn-outline-secondary">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Mentors Table -->
+<div class="clean-card">
+  <div class="card-header-clean">
+    <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">
+      Registered Mentors in {{ hod.department }} ({{ mentors|length }})
+    </h3>
+    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Auto-Synced with Mentor Portal</span>
+  </div>
+  {% if mentors %}
+  <div class="table-responsive">
+    <table class="table table-portal mb-0">
+      <thead>
+        <tr>
+          <th>Mentor Name</th>
+          <th>Unique Mentor ID</th>
+          <th>Department</th>
+          <th>Registered Email</th>
+          <th>Mobile Number</th>
+          <th>Account Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in mentors %}
+        <tr>
+          <td>
+            <div class="fw-semibold" style="color: var(--navy-900);">{{ m.mentor_name }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">
+              {{ m.designation }}{% if m.employee_id %} &bull; Emp: {{ m.employee_id }}{% endif %}
+            </div>
+          </td>
+          <td>
+            <span class="badge bg-light text-dark border fw-bold">{{ m.mentor_id }}</span>
+          </td>
+          <td class="small">
+            <div>{{ m.department }}</div>
+            <div class="text-muted" style="font-size: 0.74rem;">
+              {% if m.department_id %}Dept #{{ m.department_id }} &bull; {% endif %}HOD: {{ m.hod_id or hod.hod_id }}
+            </div>
+          </td>
+          <td class="small">{{ m.email }}</td>
+          <td class="small">{{ m.mobile_number or 'Not provided' }}</td>
+          <td>
+            {% if m.status == 'active' %}
+              <span class="status-badge status-approved">Active</span>
+            {% else %}
+              <span class="status-badge status-rejected">Inactive</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body-clean text-center py-5 text-muted small">
+    No mentors found for <strong>{{ hod.department }}</strong> matching your filter.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

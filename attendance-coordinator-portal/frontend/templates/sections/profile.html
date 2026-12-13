@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}My Profile - {{ portal_name }}{% endblock %}
+{% block page_title %}My Profile &amp; Coordinator Assignment{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Left Column: Profile Details & Password -->
+  <div class="col-lg-6 d-flex flex-column gap-4">
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Coordinator Profile Details</h3>
+        <span class="status-badge status-{{ coordinator.status }}">{{ coordinator.status|capitalize }}</span>
+      </div>
+      <div class="card-body-clean">
+        <form method="POST" action="{{ url_for('sections.profile') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Unique Coordinator ID</label>
+              <input type="text" class="form-control bg-light fw-bold" value="{{ coordinator.coordinator_id }}" readonly>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Assigned Department</label>
+              <input type="text" class="form-control bg-light" value="{{ coordinator.department }}" readonly>
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Full Name</label>
+              <input type="text" class="form-control" name="full_name" value="{{ coordinator.full_name }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Email</label>
+              <input type="email" class="form-control" name="email" value="{{ coordinator.email }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Mobile Number</label>
+              <input type="tel" class="form-control" name="mobile_number" value="{{ coordinator.mobile_number }}" required>
+            </div>
+            <div class="col-12">
+              <div class="alert alert-light border small mb-0">
+                <strong>Digital Signature Status:</strong>
+                {% if coordinator.signature_path %}
+                  <span class="badge bg-success-subtle text-success border border-success-subtle">Registered &amp; Permanently Locked</span>
+                  <div class="text-muted mt-1" style="font-size: 0.76rem;">Your registered digital signature is locked and automatically applied when verifying Step 2 submissions. Editing or replacing it is disabled.</div>
+                {% else %}
+                  <span class="badge bg-warning-subtle text-dark border">Not Registered</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-navy btn-sm mt-3">Save Profile Changes</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Change Password</h3>
+      </div>
+      <div class="card-body-clean">
+        <form method="POST" action="{{ url_for('sections.update_password') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Current Password</label>
+            <input type="password" class="form-control" name="current_password" required>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">New Password</label>
+              <input type="password" class="form-control" name="new_password" minlength="8" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Confirm Password</label>
+              <input type="password" class="form-control" name="confirm_password" minlength="8" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-soft-blue btn-sm">Update Password</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Department Coordinator Reassignment & Assignment History -->
+  <div class="col-lg-6 d-flex flex-column gap-4">
+    <div class="clean-card border-primary">
+      <div class="card-header-clean" style="background-color: var(--blue-50);">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Institutional Coordinator Reassignment</h3>
+      </div>
+      <div class="card-body-clean">
+        <p class="small text-muted mb-3">
+          Each department has one active Attendance Coordinator by default. If the institution reassigns the coordinator role for <strong>{{ coordinator.department }}</strong>, register the incoming coordinator below. Your current account will be marked <strong>inactive</strong> cleanly.
+        </p>
+        <form method="POST" action="{{ url_for('sections.reassign_coordinator') }}" enctype="multipart/form-data" onsubmit="return confirm('Transfer active Attendance Coordinator assignment for {{ coordinator.department }} to the replacement coordinator?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-2">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">New Coordinator Full Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control form-control-sm" name="full_name" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">New Coordinator Email <span class="text-danger">*</span></label>
+              <input type="email" class="form-control form-control-sm" name="email" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Mobile Number <span class="text-danger">*</span></label>
+              <input type="tel" class="form-control form-control-sm" name="mobile_number" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Reassignment Reason <span class="text-danger">*</span></label>
+              <input type="text" class="form-control form-control-sm" name="reassignment_reason" placeholder="e.g., Semester rotation" minlength="8" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Password <span class="text-danger">*</span></label>
+              <input type="password" class="form-control form-control-sm" name="password" minlength="8" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Confirm Password <span class="text-danger">*</span></label>
+              <input type="password" class="form-control form-control-sm" name="confirm_password" minlength="8" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">New Coordinator Signature (PNG / JPG / PDF) <span class="text-danger">*</span></label>
+              <input type="file" class="form-control form-control-sm" name="signature_file" accept=".png,.jpg,.jpeg,.pdf" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-navy btn-sm mt-3">Reassign Department Coordinator</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Department Coordinator Assignment History</h3>
+      </div>
+      <div class="card-body-clean">
+        {% for row in department_history %}
+        <div class="p-2 rounded border small mb-2">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="fw-bold" style="color: var(--navy-900);">{{ row.full_name }} ({{ row.coordinator_id }})</span>
+            <span class="status-badge status-{{ row.status }}">{{ row.status|capitalize }}</span>
+          </div>
+          <div class="text-muted mt-1" style="font-size: 0.75rem;">
+            Assigned: {{ row.created_at.strftime('%d %b %Y, %I:%M %p') }}
+            {% if row.reassigned_from_id %} &bull; Replaced: {{ row.reassigned_from_id }}{% endif %}
+          </div>
+          {% if row.reassignment_reason %}
+            <div class="text-secondary mt-1" style="font-size: 0.75rem;">Reason: {{ row.reassignment_reason }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

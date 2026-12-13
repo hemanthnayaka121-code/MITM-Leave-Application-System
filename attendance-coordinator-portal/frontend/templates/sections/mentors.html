@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Department Mentors - {{ portal_name }}{% endblock %}
+{% block page_title %}Department Mentors &mdash; {{ coordinator.department }}{% endblock %}
+
+{% block content %}
+<div class="clean-card mb-4">
+  <div class="card-body-clean">
+    <form method="GET" action="{{ url_for('sections.department_mentors') }}" class="row g-2 align-items-end">
+      <div class="col-md-8">
+        <label class="form-label small mb-1">Search by Mentor Name or Mentor ID</label>
+        <input type="text" class="form-control" name="q" value="{{ search_query }}" placeholder="e.g., Dr. Priya or MITM-M001">
+      </div>
+      <div class="col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-navy flex-grow-1">Search</button>
+        {% if search_query %}
+          <a href="{{ url_for('sections.department_mentors') }}" class="btn btn-outline-secondary">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="clean-card">
+  <div class="card-header-clean">
+    <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Mentors in {{ coordinator.department }} ({{ mentors|length }})</h3>
+    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Shared Database (Read-Only)</span>
+  </div>
+  {% if mentors %}
+  <div class="table-responsive">
+    <table class="table table-portal mb-0">
+      <thead>
+        <tr>
+          <th>Mentor ID</th>
+          <th>Mentor Name</th>
+          <th>Designation</th>
+          <th>Email</th>
+          <th>Mobile</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in mentors %}
+        <tr>
+          <td class="fw-bold" style="color: var(--navy-900);">{{ m.mentor_id }}</td>
+          <td class="fw-semibold">{{ m.mentor_name }}</td>
+          <td class="small">{{ m.designation }}</td>
+          <td class="small">{{ m.email }}</td>
+          <td class="small">{{ m.mobile_number or '—' }}</td>
+          <td><span class="status-badge status-{{ m.status }}">{{ m.status|capitalize }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body-clean text-center py-5 text-muted small">
+    No mentors registered in <strong>{{ coordinator.department }}</strong> yet.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "auth/base_auth.html" %}
+{% block title %}Server Error - {{ portal_name }}{% endblock %}
+
+{% block auth_content %}
+<div class="text-center py-3">
+  <h2 class="h3 fw-bold text-danger mb-2">500 - Unexpected Server Error</h2>
+  <p class="text-muted small mb-4">Something went wrong while processing your request. Please try again shortly.</p>
+  <a href="{{ url_for('dashboard.index') }}" class="btn btn-navy btn-sm px-4">Return to Dashboard</a>
+</div>
+{% endblock %}

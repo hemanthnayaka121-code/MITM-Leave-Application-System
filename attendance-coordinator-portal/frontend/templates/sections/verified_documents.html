@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Verified Documents - {{ portal_name }}{% endblock %}
+{% block page_title %}Verified Documents &mdash; {{ coordinator.department }}{% endblock %}
+
+{% block content %}
+<div class="clean-card">
+  <div class="card-header-clean">
+    <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Verified Step 2 Submissions ({{ applications|length }})</h3>
+    <span class="badge bg-success-subtle text-success border border-success-subtle">3-Signature Signed PDF Generated</span>
+  </div>
+  {% if applications %}
+  <div class="table-responsive">
+    <table class="table table-portal mb-0">
+      <thead>
+        <tr>
+          <th>Application ID</th>
+          <th>Student &amp; USN</th>
+          <th>Leave Type &amp; Dates</th>
+          <th>Certificates</th>
+          <th>Verification Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+        <tr>
+          <td class="fw-bold" style="color: var(--navy-900);">{{ app.application_code }}</td>
+          <td class="small">
+            <div class="fw-semibold">{{ app.student.full_name }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">{{ app.student.usn }}</div>
+          </td>
+          <td class="small">
+            <div>{{ app.leave_type }}</div>
+            <div class="text-muted" style="font-size: 0.74rem;">{{ app.start_date.strftime('%d %b %Y') }} &rarr; {{ app.end_date.strftime('%d %b %Y') }}</div>
+          </td>
+          <td class="small">{{ app.certificates|length }} cert(s) &bull; {{ app.documents|length }} doc(s)</td>
+          <td>
+            <span class="status-badge status-approved">{{ 'Coordinator Verified' if app.coordinator_status == 'Verified' else 'HOD Approved' }}</span>
+          </td>
+          <td class="text-end text-nowrap">
+            {% if app.coordinator_status == 'Verified' %}
+              <a href="{{ url_for('sections.coordinator_signed_pdf', app_id=app.id, download=1) }}" class="btn btn-sm btn-success">Signed PDF</a>
+            {% endif %}
+            {% if app.is_step2_unlocked %}
+              <a href="{{ url_for('sections.examine_application', app_id=app.id) }}" class="btn btn-sm btn-soft-blue">View</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body-clean text-center py-5 text-muted small">
+    No verified documents found for <strong>{{ coordinator.department }}</strong>.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

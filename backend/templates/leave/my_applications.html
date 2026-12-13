@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}My Applications - {{ portal_name }}{% endblock %}
+{% block page_title %}My Leave Applications{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h2 class="h4 fw-bold mb-1" style="color: var(--navy-900);">My Applications</h2>
+    <p class="text-muted small mb-0">Track all submitted leave requests, view mentor remarks, download letters, or cancel pending applications.</p>
+  </div>
+  <a href="{{ url_for('leave.apply') }}" class="btn btn-navy d-inline-flex align-items-center gap-2 align-self-start">
+    <i data-lucide="file-plus-2" style="width: 17px; height: 17px;"></i>
+    <span>Apply for Leave</span>
+  </a>
+</div>
+
+<!-- Filter & Search Bar -->
+<div class="clean-card mb-4">
+  <div class="card-body-clean">
+    <form method="GET" action="{{ url_for('leave.my_applications') }}" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label for="searchQ" class="form-label small mb-1">Search by Application ID, Type, or Reason</label>
+        <input type="text" class="form-control" id="searchQ" name="q" value="{{ search_query }}" placeholder="e.g., LV-2026-0001 or Medical">
+      </div>
+      <div class="col-md-4">
+        <label for="statusFilter" class="form-label small mb-1">Filter by Status</label>
+        <select class="form-select" id="statusFilter" name="status">
+          <option value="">All Statuses</option>
+          {% for st in ['Pending', 'Under Review', 'Approved', 'Rejected', 'Resubmission Required', 'Cancelled'] %}
+            <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-navy flex-grow-1">Apply Filter</button>
+        {% if status_filter or search_query %}
+          <a href="{{ url_for('leave.my_applications') }}" class="btn btn-outline-secondary">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Applications Table -->
+<div class="clean-card">
+  {% if applications %}
+  <div class="table-responsive">
+    <table class="table table-portal mb-0">
+      <thead>
+        <tr>
+          <th>Application ID</th>
+          <th>Applied Date</th>
+          <th>Leave Type</th>
+          <th>From Date</th>
+          <th>To Date</th>
+          <th>Days</th>
+          <th>Assigned Mentor</th>
+          <th>Status</th>
+          <th>Mentor Remarks</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+        <tr>
+          <td class="fw-bold" style="color: var(--navy-900);">{{ app.application_code }}</td>
+          <td class="text-muted">{{ app.submitted_at.strftime('%d %b %Y') }}</td>
+          <td>
+            <div class="fw-medium">{{ app.leave_type }}</div>
+            <div class="text-muted" style="font-size: 0.76rem;">{{ app.leave_duration }}{% if app.half_day_session %} ({{ app.half_day_session }}){% endif %}</div>
+          </td>
+          <td>{{ app.start_date.strftime('%d %b %Y') }}</td>
+          <td>{{ app.end_date.strftime('%d %b %Y') }}</td>
+          <td>{{ app.formatted_days }}</td>
+          <td>
+            <div class="small fw-medium">{{ app.mentor.mentor_name if app.mentor else app.mentor_id }}</div>
+            <div class="text-muted" style="font-size: 0.74rem;">{{ app.mentor_id }}</div>
+          </td>
+          <td>
+            <span class="status-badge status-{{ app.status|lower|replace(' ', '-') }}">
+              <span class="status-dot"></span>{{ app.status }}
+            </span>
+            <div class="mt-1">
+              <span class="badge bg-light text-dark border" style="font-size: 0.7rem;">{{ app.detailed_status_badge }}</span>
+            </div>
+          </td>
+          <td style="max-width: 210px;">
+            {% if app.mentor_remarks %}
+              <span class="small text-secondary">{{ app.mentor_remarks }}</span>
+            {% else %}
+              <span class="small text-muted">—</span>
+            {% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+              <a href="{{ url_for('leave.detail', app_id=app.id) }}" class="btn btn-sm btn-soft-blue" title="View details & tracking">
+                View Details
+              </a>
+              {% if app.has_any_signed_copy %}
+                <a href="{{ url_for('leave.download_signed_copy', app_id=app.id) }}" class="btn btn-sm btn-navy" title="Download Signed Copy">
+                  Download Signed Copy
+                </a>
+              {% else %}
+                <span class="small text-muted align-self-center px-1" title="Signed copy will be available after approval.">Pending approval</span>
+              {% endif %}
+              {% if app.is_cancellable %}
+              <form method="POST" action="{{ url_for('leave.cancel', app_id=app.id) }}" class="d-inline" onsubmit="return confirm('Cancel pending application {{ app.application_code }}?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Cancel pending application">Cancel</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body-clean text-center py-5">
+    <i data-lucide="folder-open" class="text-muted mb-2" style="width: 38px; height: 38px;"></i>
+    <h3 class="h6 fw-bold mb-1" style="color: var(--navy-900);">No Leave Applications Found</h3>
+    <p class="text-muted small mb-3">
+      {% if status_filter or search_query %}
+        No applications match your current filter criteria.
+      {% else %}
+        You have not submitted any leave applications yet.
+      {% endif %}
+    </p>
+    <a href="{{ url_for('leave.apply') }}" class="btn btn-navy btn-sm">Apply for Leave</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

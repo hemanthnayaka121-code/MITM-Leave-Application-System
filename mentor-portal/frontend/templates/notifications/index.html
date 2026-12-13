@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Notifications - {{ portal_name }}{% endblock %}
+{% block page_title %}Mentor Notifications{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h2 class="h4 fw-bold mb-1" style="color: var(--navy-900);">Notifications ({{ unread_count }} unread)</h2>
+    <p class="text-muted small mb-0">Receive alerts for new student applications, resubmissions, cancellations, and pending reminders.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('notifications.index') }}" class="btn btn-sm {% if filter_mode != 'unread' %}btn-navy{% else %}btn-soft-blue{% endif %}">All</a>
+    <a href="{{ url_for('notifications.index', filter='unread') }}" class="btn btn-sm {% if filter_mode == 'unread' %}btn-navy{% else %}btn-soft-blue{% endif %}">Unread</a>
+    {% if unread_count > 0 %}
+    <form method="POST" action="{{ url_for('notifications.mark_all_read') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-sm btn-outline-success">Mark All Read</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="clean-card">
+  <div class="card-body-clean">
+    {% if notifications %}
+      <div class="d-flex flex-column gap-3">
+        {% for n in notifications %}
+        <div class="p-3 rounded border {% if not n.is_read %}bg-light border-primary-subtle{% endif %}">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span class="fw-bold" style="color: var(--navy-900);">{{ n.title }}</span>
+              {% if not n.is_read %}
+                <span class="badge bg-primary">Unread</span>
+              {% endif %}
+              <span class="badge bg-light text-dark border text-uppercase" style="font-size: 0.68rem;">{{ n.notification_type|replace('_', ' ') }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <span class="small text-muted">{{ n.created_at.strftime('%d %b %Y, %I:%M %p') }}</span>
+              {% if n.application_id %}
+                <a href="{{ url_for('applications.detail', app_id=n.application_id) }}" class="btn btn-sm btn-soft-blue">Review App</a>
+              {% endif %}
+              {% if not n.is_read %}
+              <form method="POST" action="{{ url_for('notifications.mark_read', notif_id=n.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Mark Read</button>
+              </form>
+              {% endif %}
+            </div>
+          </div>
+          <p class="small text-secondary mb-0 mt-2">{{ n.message }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="text-center py-4 text-muted small">No mentor notifications to display.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

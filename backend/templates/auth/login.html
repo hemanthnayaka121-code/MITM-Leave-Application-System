@@ -1,0 +1,34 @@
+{% extends "auth/base_auth.html" %}
+{% block title %}Student Sign In - {{ portal_name }}{% endblock %}
+
+{% block auth_content %}
+<h2 class="h5 fw-bold mb-1" style="color: var(--navy-900);">Student Sign In</h2>
+<p class="text-muted small mb-4">Access your leave dashboard, track approvals, and download formal leave letters.</p>
+
+<form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}" data-loading="true" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="mb-3">
+    <label for="identifier" class="form-label">USN or College Email</label>
+    <input type="text" class="form-control" id="identifier" name="identifier" value="{{ identifier or '' }}" placeholder="e.g., 4SF23CS001 or name@college.edu" required autofocus>
+  </div>
+
+  <div class="mb-3">
+    <div class="d-flex justify-content-between align-items-center">
+      <label for="password" class="form-label mb-1">Password</label>
+      <a href="{{ url_for('auth.forgot_password') }}" class="small text-decoration-none" style="color: var(--blue-600);">Forgot password?</a>
+    </div>
+    <input type="password" class="form-control" id="password" name="password" placeholder="Enter your password" required>
+  </div>
+
+  <button type="submit" class="btn btn-navy w-100 py-2 mt-2" data-loading-btn data-loading-text="Signing in...">
+    Sign In to Student Portal
+  </button>
+</form>
+
+<hr class="my-4">
+<div class="text-center small text-muted">
+  New student to the portal?
+  <a href="{{ url_for('auth.register') }}" class="fw-semibold text-decoration-none" style="color: var(--blue-600);">Create Student Account</a>
+</div>
+{% endblock %}

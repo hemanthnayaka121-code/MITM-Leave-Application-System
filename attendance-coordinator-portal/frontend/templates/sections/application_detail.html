@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+{% block title %}{{ application.application_code }} - Step 2 Certificate Verification{% endblock %}
+{% block page_title %}Examine Step 2 Submission {{ application.application_code }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <a href="{{ url_for('sections.pending_certificates') }}" class="text-decoration-none small text-muted">&larr; Back to Pending Certificates</a>
+    <div class="d-flex align-items-center gap-2 flex-wrap mt-1">
+      <h2 class="h4 fw-bold mb-0" style="color: var(--navy-900);">{{ application.application_code }} &mdash; {{ application.leave_type }}</h2>
+      <span class="status-badge status-approved">Step 1: Mentor &amp; HOD Approved</span>
+      <span class="status-badge status-{{ (application.coordinator_status or 'pending')|lower }}">
+        Coordinator: {{ application.coordinator_status or 'Pending' }}
+      </span>
+    </div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('sections.application_letter_pdf', app_id=application.id) }}" target="_blank" class="btn btn-soft-blue btn-sm">Preview Application PDF</a>
+    <a href="{{ url_for('sections.application_letter_pdf', app_id=application.id, download=1) }}" class="btn btn-outline-primary btn-sm">Download Application PDF</a>
+    {% if application.coordinator_status == 'Verified' %}
+    <a href="{{ url_for('sections.coordinator_signed_pdf', app_id=application.id) }}" target="_blank" class="btn btn-soft-blue btn-sm">Preview 3-Signature PDF</a>
+    <a href="{{ url_for('sections.coordinator_signed_pdf', app_id=application.id, download=1) }}" class="btn btn-success btn-sm">Download Signed PDF</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Left Column: Student Info, Step 1 Signers, Verification Actions -->
+  <div class="col-lg-5 d-flex flex-column gap-4">
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Student &amp; Approved Leave Info</h3>
+      </div>
+      <div class="card-body-clean">
+        <dl class="row g-2 small mb-0">
+          <dt class="col-5 text-muted fw-normal">Student Name</dt>
+          <dd class="col-7 mb-0 fw-semibold">{{ student.full_name }}</dd>
+          <dt class="col-5 text-muted fw-normal">USN</dt>
+          <dd class="col-7 mb-0 fw-bold" style="color: var(--navy-900);">{{ student.usn }}</dd>
+          <dt class="col-5 text-muted fw-normal">Department</dt>
+          <dd class="col-7 mb-0">{{ student.department }}</dd>
+          <dt class="col-5 text-muted fw-normal">Semester &amp; Sec</dt>
+          <dd class="col-7 mb-0">{{ student.semester }} Sem &bull; Sec {{ student.section }}</dd>
+          <dt class="col-5 text-muted fw-normal">Leave Dates</dt>
+          <dd class="col-7 mb-0">{{ application.start_date.strftime('%d %b %Y') }} &rarr; {{ application.end_date.strftime('%d %b %Y') }} ({{ application.formatted_days }})</dd>
+          <dt class="col-5 text-muted fw-normal">Mentor ID</dt>
+          <dd class="col-7 mb-0">{{ application.mentor.mentor_name if application.mentor else application.mentor_id }} ({{ application.mentor_id }})</dd>
+          <dt class="col-5 text-muted fw-normal">HOD ID</dt>
+          <dd class="col-7 mb-0">{{ application.hod_id or 'Approved' }}</dd>
+          {% if application.coordinator_reviewed_at %}
+          <dt class="col-5 text-muted fw-normal">Verified On</dt>
+          <dd class="col-7 mb-0">{{ application.coordinator_reviewed_at.strftime('%d %b %Y, %I:%M %p') }}</dd>
+          {% endif %}
+        </dl>
+      </div>
+    </div>
+
+    <div class="clean-card border-primary">
+      <div class="card-header-clean" style="background-color: var(--blue-50);">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Coordinator Verification &amp; Digital Signature</h3>
+      </div>
+      <div class="card-body-clean">
+        <p class="small text-muted mb-3">
+          When you click <strong>Verify &amp; Sign Step 2</strong>, your registered Attendance Coordinator signature ({{ coordinator.coordinator_id }}) will be attached alongside the existing Mentor and HOD signatures.
+        </p>
+        <form method="POST" action="{{ url_for('sections.verify_application', app_id=application.id) }}" id="coordVerifyForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" id="coordActionInput" value="">
+          <div class="mb-3">
+            <label for="coordRemarks" class="form-label small fw-semibold">Verification Remarks / Rejection Reason</label>
+            <textarea class="form-control" id="coordRemarks" name="remarks" rows="3" placeholder="Optional remarks on verification (mandatory if rejecting)...">{{ application.coordinator_remarks or '' }}</textarea>
+          </div>
+          <div class="d-grid gap-2">
+            {% if application.coordinator_status != 'Verified' %}
+            <button type="submit" class="btn btn-success" onclick="document.getElementById('coordActionInput').value='verify'">
+              Verify &amp; Sign Step 2 Documents
+            </button>
+            <button type="submit" class="btn btn-outline-danger" onclick="return submitCoordReject();">
+              Reject Step 2 Documents
+            </button>
+            {% else %}
+            <div class="alert alert-success small mb-0">
+              Verified &amp; signed by {{ coordinator.full_name }} ({{ coordinator.coordinator_id }}).
+            </div>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Complete Leave Application Letter, Signatures, Supporting Docs & Step 2 Certificates -->
+  <div class="col-lg-7">
+    <div class="clean-card mb-4">
+      <div class="card-header-clean d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Complete Leave Application Letter &amp; Signatures</h3>
+        <span class="badge-soft-navy">{{ application.application_code }}</span>
+      </div>
+      <div class="p-4">
+        <div class="p-4 rounded-3" style="background: #fbfdff; border: 1px solid #cbd5e1;">
+          <div class="text-center pb-3 mb-3" style="border-bottom: 2px solid var(--navy-900);">
+            <img src="{{ url_for('static', filename='images/mit_mysore_logo.png') }}" alt="Maharaja Institute of Technology Mysuru Logo" style="width: 54px; height: 54px; object-fit: contain;" class="mb-2">
+            <div class="fw-bold text-uppercase" style="color: var(--navy-900); font-size: 1rem;">{{ student.college_name }}</div>
+            <div class="small text-muted">Department of {{ student.department }} &bull; Official Leave Application Record</div>
+          </div>
+
+          <div class="row g-2 small mb-3 p-2 rounded" style="background: #f1f6fc; border: 1px solid #dbe6f3;">
+            <div class="col-sm-6"><strong>Student Name:</strong> {{ student.full_name }}</div>
+            <div class="col-sm-6"><strong>USN:</strong> {{ student.usn }}</div>
+            <div class="col-sm-6"><strong>Department:</strong> {{ student.department }}</div>
+            <div class="col-sm-6"><strong>Semester &amp; Section:</strong> {{ student.semester }} Sem - Sec {{ student.section }}</div>
+            <div class="col-sm-6"><strong>Leave Type:</strong> {{ application.leave_type }}</div>
+            <div class="col-sm-6">
+              <strong>Leave Dates:</strong>
+              {{ application.start_date.strftime('%d %b %Y') }}{% if application.start_date != application.end_date %} to {{ application.end_date.strftime('%d %b %Y') }}{% endif %}
+              ({{ application.formatted_days }})
+            </div>
+          </div>
+
+          <div class="small mb-2"><strong>To:</strong> {{ application.letter_recipient }}</div>
+          <div class="small mb-3"><strong>Subject:</strong> {{ application.letter_subject }}</div>
+          <div class="small mb-3" style="white-space: pre-line; line-height: 1.6; color: #1e293b;">{{ application.letter_body }}</div>
+          <div class="small p-2 rounded mb-4" style="background: #f8fafc; border-left: 3px solid var(--navy-900);">
+            <strong>Stated Reason:</strong> {{ application.reason_text }}
+          </div>
+
+          <div class="row g-3 pt-3" style="border-top: 1px dashed #cbd5e1;">
+            <div class="col-md-4">
+              <div class="p-3 rounded h-100" style="background: #ffffff; border: 1px solid #cbd5e1;">
+                <div class="small fw-bold text-uppercase mb-2" style="color: var(--navy-900);">Mentor Approval</div>
+                {% if application.status == 'Approved' and application.mentor_signature_path %}
+                <div class="mb-2 p-1 text-center rounded" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                  <img src="{{ url_for('sections.application_mentor_signature', app_id=application.id) }}" alt="Mentor Digital Signature" style="max-height: 52px; max-width: 100%; object-fit: contain;">
+                </div>
+                {% else %}
+                <div class="small text-muted fst-italic mb-2">Signature not recorded.</div>
+                {% endif %}
+                <div class="small">
+                  <div><strong>Name:</strong> {{ application.mentor.mentor_name if application.mentor else application.mentor_id }}</div>
+                  <div><strong>Mentor ID:</strong> <code>{{ application.mentor_id }}</code></div>
+                  <div><strong>Department:</strong> {{ application.mentor.department if application.mentor else student.department }}</div>
+                  <div><strong>Approved:</strong> {{ application.reviewed_at.strftime('%d %b %Y, %I:%M %p') if application.reviewed_at else 'Recorded' }}</div>
+                  {% if application.mentor_remarks %}
+                  <div class="mt-1 text-muted"><strong>Remarks:</strong> {{ application.mentor_remarks }}</div>
+                  {% endif %}
+                  <div class="mt-1"><span class="badge-soft-green">APPROVED</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <div class="p-3 rounded h-100" style="background: #ffffff; border: 1px solid #cbd5e1;">
+                <div class="small fw-bold text-uppercase mb-2" style="color: var(--navy-900);">HOD Approval</div>
+                {% if application.hod_status == 'Approved' and application.hod_signature_path %}
+                <div class="mb-2 p-1 text-center rounded" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                  <img src="{{ url_for('sections.application_hod_signature', app_id=application.id) }}" alt="HOD Digital Signature" style="max-height: 52px; max-width: 100%; object-fit: contain;">
+                </div>
+                {% else %}
+                <div class="small text-muted fst-italic mb-2">Signature not recorded.</div>
+                {% endif %}
+                <div class="small">
+                  <div><strong>Name:</strong> {{ hod_record.full_name if hod_record else (application.hod_id or 'Department HOD') }}</div>
+                  <div><strong>HOD ID:</strong> <code>{{ application.hod_id or '—' }}</code></div>
+                  <div><strong>Department:</strong> {{ student.department }}</div>
+                  <div><strong>Approved:</strong> {{ application.hod_reviewed_at.strftime('%d %b %Y, %I:%M %p') if application.hod_reviewed_at else 'Recorded' }}</div>
+                  {% if application.hod_remarks %}
+                  <div class="mt-1 text-muted"><strong>Remarks:</strong> {{ application.hod_remarks }}</div>
+                  {% endif %}
+                  <div class="mt-1"><span class="badge-soft-green">APPROVED</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <div class="p-3 rounded h-100" style="background: #ffffff; border: 1px solid #cbd5e1;">
+                <div class="small fw-bold text-uppercase mb-2" style="color: var(--navy-900);">Coordinator Seal</div>
+                {% if application.coordinator_status == 'Verified' and application.coordinator_signature_path %}
+                <div class="mb-2 p-1 text-center rounded" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                  <img src="{{ url_for('sections.application_coordinator_signature', app_id=application.id) }}" alt="Coordinator Digital Signature" style="max-height: 52px; max-width: 100%; object-fit: contain;">
+                </div>
+                <div class="small">
+                  <div><strong>Name:</strong> {{ coordinator.full_name }}</div>
+                  <div><strong>Coord ID:</strong> <code>{{ application.coordinator_id or coordinator.coordinator_id }}</code></div>
+                  <div><strong>Department:</strong> {{ coordinator.department }}</div>
+                  <div><strong>Verified:</strong> {{ application.coordinator_reviewed_at.strftime('%d %b %Y, %I:%M %p') if application.coordinator_reviewed_at else 'Recorded' }}</div>
+                  <div class="mt-1"><span class="badge-soft-green">VERIFIED</span></div>
+                </div>
+                {% else %}
+                <div class="small text-muted fst-italic mb-2">Applied automatically after you verify Step 2 documents.</div>
+                <div class="small">
+                  <div><strong>Department:</strong> {{ coordinator.department }}</div>
+                  <div class="mt-1">
+                    {% if application.coordinator_status == 'Rejected' %}
+                      <span class="badge-soft-red">REJECTED</span>
+                    {% else %}
+                      <span class="badge-soft-amber">PENDING</span>
+                    {% endif %}
+                  </div>
+                </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="clean-card mb-4">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Step 1 Supporting Documents ({{ application.documents|length }})</h3>
+      </div>
+      <div class="p-3">
+        {% if application.documents %}
+        <div class="d-flex flex-column gap-2">
+          {% for doc in application.documents %}
+          <div class="p-2 px-3 rounded d-flex justify-content-between align-items-center flex-wrap gap-2" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+            <div class="small">
+              <div class="fw-semibold" style="color: var(--navy-900);">{{ doc.original_filename }}</div>
+              <div class="text-muted">{{ doc.document_category }} &bull; {{ doc.human_size }}</div>
+            </div>
+            <div class="d-flex gap-2">
+              <a href="{{ url_for('sections.view_or_download_document', doc_id=doc.id) }}" target="_blank" class="btn btn-soft-blue btn-sm">Preview</a>
+              <a href="{{ url_for('sections.view_or_download_document', doc_id=doc.id, download=1) }}" class="btn btn-outline-secondary btn-sm">Download</a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="small text-muted mb-0">No supporting documents uploaded in Step 1.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Submitted Step 2 Certificates ({{ application.certificates|length }})</h3>
+      </div>
+      <div class="card-body-clean">
+        {% if application.certificates %}
+          <div class="d-flex flex-column gap-3">
+            {% for cert in application.certificates %}
+            <div class="p-3 rounded border bg-light">
+              <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+                <div>
+                  <div class="fw-bold" style="color: var(--navy-900);">{{ cert.event_name }}</div>
+                  <div class="small text-muted">{{ cert.certificate_category }} &bull; Event Date: {{ cert.event_date.strftime('%d %b %Y') }} &bull; {{ cert.human_size }}</div>
+                  {% if cert.description %}<div class="small text-secondary mt-1">{{ cert.description }}</div>{% endif %}
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="status-badge status-{{ 'approved' if cert.verification_status == 'Verified' else ('rejected' if cert.verification_status == 'Rejected' else 'pending') }}">
+                    {{ cert.verification_status }}
+                  </span>
+                  <a href="{{ url_for('sections.view_or_download_certificate', cert_id=cert.id) }}" target="_blank" class="btn btn-sm btn-soft-blue">Preview</a>
+                  <a href="{{ url_for('sections.view_or_download_certificate', cert_id=cert.id, download=1) }}" class="btn btn-sm btn-outline-secondary">Download</a>
+                </div>
+              </div>
+              {% if cert.is_image %}
+                <div class="mt-2">
+                  <img src="{{ url_for('sections.view_or_download_certificate', cert_id=cert.id) }}" alt="{{ cert.original_filename }}" class="img-fluid rounded border bg-white" style="max-height: 220px;">
+                </div>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No Step 2 certificates uploaded yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function submitCoordReject() {
+  const val = (document.getElementById("coordRemarks").value || "").trim();
+  if (!val) {
+    alert("Please enter a rejection reason before rejecting Step 2 documents.");
+    document.getElementById("coordRemarks").focus();
+    return false;
+  }
+  document.getElementById("coordActionInput").value = "reject";
+  return true;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+{% block title %}Mentor Dashboard - {{ portal_name }}{% endblock %}
+{% block page_title %}Mentor Dashboard{% endblock %}
+
+{% block content %}
+<!-- Mentor Workspace Welcome Banner -->
+<div class="mentor-id-hero mb-4">
+  <div class="row align-items-center g-3">
+    <div class="col-lg-8">
+      <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+        <span class="badge bg-light text-dark">{{ mentor.designation }}</span>
+        <span class="badge" style="background-color: rgba(147, 197, 253, 0.22); color: #dbeafe;">{{ mentor.department }}</span>
+        {% if mentor.employee_id %}
+          <span class="badge" style="background-color: rgba(255, 255, 255, 0.14); color: #e2e8f0;">Emp ID: {{ mentor.employee_id }}</span>
+        {% endif %}
+      </div>
+      <h2 class="h4 fw-bold mb-1">Welcome, {{ mentor.mentor_name }}</h2>
+      <p class="mb-0 small" style="color: #cbd5e1;">
+        Manage your students in My Mentees and review incoming student leave requests in real time.
+      </p>
+    </div>
+    <div class="col-lg-4">
+      <div class="d-flex flex-wrap align-items-center justify-content-lg-end gap-2">
+        <a href="{{ url_for('students.index') }}" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1 fw-semibold">
+          <i data-lucide="user-plus" style="width: 15px; height: 15px;"></i>
+          <span>My Mentees</span>
+        </a>
+        <a href="{{ url_for('applications.pending') }}" class="btn btn-info btn-sm text-dark fw-semibold d-inline-flex align-items-center gap-1">
+          <i data-lucide="clipboard-check" style="width: 15px; height: 15px;"></i>
+          <span>Pending Queue ({{ stats.pending_actionable }})</span>
+        </a>
+        {% if stats.ready_for_hod > 0 %}
+        <a href="{{ url_for('applications.approved') }}" class="btn btn-success btn-sm fw-semibold d-inline-flex align-items-center gap-1">
+          <i data-lucide="send" style="width: 15px; height: 15px;"></i>
+          <span>Send to HOD ({{ stats.ready_for_hod }})</span>
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 6 Real-Time Dashboard Statistics Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card h-100">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <span class="text-muted small fw-medium">Assigned Students</span>
+        <div class="stat-icon stat-icon-navy"><i data-lucide="users" style="width: 19px; height: 19px;"></i></div>
+      </div>
+      <div class="h3 fw-bold mb-0" style="color: var(--navy-900);">{{ stats.total_students }}</div>
+      <div class="text-muted mt-1" style="font-size: 0.75rem;">Active mentees</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card h-100">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <span class="text-muted small fw-medium">Total Leave Apps</span>
+        <div class="stat-icon stat-icon-blue"><i data-lucide="files" style="width: 19px; height: 19px;"></i></div>
+      </div>
+      <div class="h3 fw-bold mb-0 text-primary">{{ stats.total_applications }}</div>
+      <div class="text-muted mt-1" style="font-size: 0.75rem;">Routed to you</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card h-100">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <span class="text-muted small fw-medium">Pending</span>
+        <div class="stat-icon stat-icon-orange"><i data-lucide="clock" style="width: 19px; height: 19px;"></i></div>
+      </div>
+      <div class="h3 fw-bold mb-0" style="color: #c2410c;">{{ stats.pending_actionable }}</div>
+      <div class="text-muted mt-1" style="font-size: 0.75rem;">{{ stats.pending }} New &bull; {{ stats.under_review }} Reviewing</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card h-100">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <span class="text-muted small fw-medium">Approved</span>
+        <div class="stat-icon stat-icon-green"><i data-lucide="check-circle-2" style="width: 19px; height: 19px;"></i></div>
+      </div>
+      <div class="h3 fw-bold mb-0 text-success">{{ stats.approved }}</div>
+      <div class="text-muted mt-1" style="font-size: 0.75rem;">Sanctioned leaves</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card h-100">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <span class="text-muted small fw-medium">Rejected</span>
+        <div class="stat-icon stat-icon-red"><i data-lucide="x-circle" style="width: 19px; height: 19px;"></i></div>
+      </div>
+      <div class="h3 fw-bold mb-0 text-danger">{{ stats.rejected }}</div>
+      <div class="text-muted mt-1" style="font-size: 0.75rem;">Declined requests</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card h-100">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <span class="text-muted small fw-medium">Resubmission</span>
+        <div class="stat-icon stat-icon-indigo"><i data-lucide="file-warning" style="width: 19px; height: 19px;"></i></div>
+      </div>
+      <div class="h3 fw-bold mb-0" style="color: #4338ca;">{{ stats.resubmission }}</div>
+      <div class="text-muted mt-1" style="font-size: 0.75rem;">Proof requested</div>
+    </div>
+  </div>
+</div>
+
+<!-- Monthly Statistics & Status Breakdown Charts -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="clean-card h-100">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Monthly Leave Statistics</h3>
+        <span class="text-muted small">Last 6 months</span>
+      </div>
+      <div class="card-body-clean">
+        <div style="height: 240px;">
+          <canvas id="mentorMonthlyChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="clean-card h-100">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Application Status Breakdown</h3>
+        <a href="{{ url_for('applications.all_applications') }}" class="small text-decoration-none" style="color: var(--blue-600);">View all</a>
+      </div>
+      <div class="card-body-clean">
+        <div style="height: 240px;">
+          <canvas id="mentorStatusChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Approval Queue + Notifications -->
+<div class="row g-4 mb-4">
+  <div class="col-xl-7">
+    <div class="clean-card h-100">
+      <div class="card-header-clean">
+        <div>
+          <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Quick Approval Section</h3>
+          <div class="text-muted" style="font-size: 0.76rem;">Pending leave applications waiting for your decision</div>
+        </div>
+        <a href="{{ url_for('applications.pending') }}" class="btn btn-soft-blue btn-sm">Open Pending Queue</a>
+      </div>
+      {% if pending_quick_list %}
+      <div class="table-responsive">
+        <table class="table table-portal mb-0">
+          <thead>
+            <tr>
+              <th>App ID</th>
+              <th>Student</th>
+              <th>Leave &amp; Dates</th>
+              <th>Days</th>
+              <th>Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for app in pending_quick_list %}
+            <tr>
+              <td class="fw-bold" style="color: var(--navy-900);">{{ app.application_code }}</td>
+              <td>
+                <div class="fw-medium">{{ app.student.full_name }}</div>
+                <div class="text-muted" style="font-size: 0.76rem;">{{ app.student.usn }}</div>
+              </td>
+              <td>
+                <div>{{ app.leave_type }}</div>
+                <div class="text-muted" style="font-size: 0.76rem;">{{ app.start_date.strftime('%d %b') }} &rarr; {{ app.end_date.strftime('%d %b %Y') }}</div>
+              </td>
+              <td>{{ app.formatted_days }}</td>
+              <td>
+                <span class="status-badge status-{{ app.status|lower|replace(' ', '-') }}">
+                  <span class="status-dot"></span>{{ app.status }}
+                </span>
+              </td>
+              <td class="text-end text-nowrap">
+                <a href="{{ url_for('applications.detail', app_id=app.id) }}" class="btn btn-sm btn-navy">Review</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body-clean text-center py-5">
+        <i data-lucide="check-check" class="text-success mb-2" style="width: 34px; height: 34px;"></i>
+        <div class="fw-semibold" style="color: var(--navy-900);">All caught up!</div>
+        <p class="text-muted small mb-0">There are no pending applications requiring immediate review.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="clean-card h-100">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Notification Panel</h3>
+        <a href="{{ url_for('notifications.index') }}" class="small text-decoration-none" style="color: var(--blue-600);">All alerts</a>
+      </div>
+      <div class="card-body-clean">
+        {% if recent_notifications %}
+          <div class="d-flex flex-column gap-2">
+            {% for n in recent_notifications %}
+            <div class="p-2 rounded border {% if not n.is_read %}bg-light{% endif %}">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div class="fw-semibold small" style="color: var(--navy-900);">{{ n.title }}</div>
+                {% if not n.is_read %}
+                  <span class="badge bg-primary-subtle text-primary" style="font-size: 0.68rem;">New</span>
+                {% endif %}
+              </div>
+              <div class="text-muted mt-1" style="font-size: 0.8rem;">{{ n.message }}</div>
+              <div class="text-muted mt-1" style="font-size: 0.72rem;">{{ n.created_at.strftime('%d %b %Y, %I:%M %p') }}</div>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No mentor notifications yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Applications & Student Activity Overview -->
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="clean-card h-100">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Recent Applications</h3>
+        <a href="{{ url_for('applications.all_applications') }}" class="small text-decoration-none" style="color: var(--blue-600);">Full history</a>
+      </div>
+      {% if recent_applications %}
+      <div class="table-responsive">
+        <table class="table table-portal mb-0">
+          <thead>
+            <tr>
+              <th>App ID</th>
+              <th>Student</th>
+              <th>Type</th>
+              <th>Submitted</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for app in recent_applications %}
+            <tr>
+              <td class="fw-semibold" style="color: var(--navy-900);">{{ app.application_code }}</td>
+              <td>{{ app.student.full_name }}</td>
+              <td>{{ app.leave_type }}</td>
+              <td class="text-muted small">{{ app.submitted_at.strftime('%d %b %Y') }}</td>
+              <td>
+                <span class="status-badge status-{{ app.status|lower|replace(' ', '-') }}">
+                  <span class="status-dot"></span>{{ app.status }}
+                </span>
+              </td>
+              <td class="text-end">
+                <a href="{{ url_for('applications.detail', app_id=app.id) }}" class="btn btn-sm btn-soft-blue">View</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body-clean text-muted small">No leave applications have been submitted by your mentees yet.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="clean-card h-100">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Student Activity Overview</h3>
+        <a href="{{ url_for('students.index') }}" class="small text-decoration-none" style="color: var(--blue-600);">All students</a>
+      </div>
+      <div class="card-body-clean">
+        {% if stats.student_activity %}
+          <div class="d-flex flex-column gap-2">
+            {% for row in stats.student_activity %}
+            <a href="{{ url_for('students.detail', student_id=row.student.id) }}" class="d-flex align-items-center justify-content-between p-2 rounded border text-decoration-none text-dark">
+              <div class="min-w-0">
+                <div class="fw-semibold small text-truncate" style="color: var(--navy-900);">{{ row.student.full_name }}</div>
+                <div class="text-muted" style="font-size: 0.75rem;">{{ row.student.usn }} &bull; {{ row.student.semester }} Sem</div>
+              </div>
+              <div class="text-end text-nowrap ms-2">
+                <div class="small fw-semibold">{{ row.total_applications }} app(s)</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ "%.1f"|format(row.approved_days) }} approved days</div>
+              </div>
+            </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No students have been added to <strong>My Mentees</strong> yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script id="mentorDashboardChartData" type="application/json">{{ stats.chart_data | tojson }}</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+{% endblock %}

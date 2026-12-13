@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Reports - {{ portal_name }}{% endblock %}
+{% block page_title %}Department Attendance &amp; Leave Reports &mdash; {{ coordinator.department }}{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="text-muted small fw-medium mb-1">Total Applications</div>
+      <div class="h3 fw-bold mb-0" style="color: var(--navy-900);">{{ summary.total_applications }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="text-muted small fw-medium mb-1">Approved Leaves</div>
+      <div class="h3 fw-bold mb-0 text-success">{{ summary.approved_leaves }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="text-muted small fw-medium mb-1">Rejected Leaves</div>
+      <div class="h3 fw-bold mb-0 text-danger">{{ summary.rejected_leaves }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="text-muted small fw-medium mb-1">Supporting Documents</div>
+      <div class="h3 fw-bold mb-0 text-primary">{{ summary.supporting_docs_count }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="clean-card">
+  <div class="card-header-clean">
+    <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Department Reporting Summary</h3>
+  </div>
+  <div class="card-body-clean small text-muted">
+    Showing live aggregate statistics for <strong>{{ coordinator.department }}</strong> from the shared college database. Detailed attendance credit verification and export workflows will connect here in the next phase without modifying Student, Mentor, or HOD workflows.
+  </div>
+</div>
+{% endblock %}

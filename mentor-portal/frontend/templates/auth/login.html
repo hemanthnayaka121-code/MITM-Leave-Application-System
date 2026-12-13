@@ -1,0 +1,28 @@
+{% extends "auth/base_auth.html" %}
+{% block title %}Mentor Sign In - {{ portal_name }}{% endblock %}
+
+{% block content %}
+<h1 class="h5 fw-bold text-center mb-1" style="color: var(--navy-900);">Mentor Portal Sign In</h1>
+<p class="text-muted small text-center mb-4">Sign in using your Employee ID or College Email</p>
+
+<form method="POST" action="{{ url_for('auth.login') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="mb-3">
+    <label for="identifier" class="form-label small fw-semibold">Employee ID or Email</label>
+    <input type="text" class="form-control" id="identifier" name="identifier" value="{{ identifier or '' }}" placeholder="e.g., FAC2026-042 or mentor@college.edu" required autofocus>
+  </div>
+  <div class="mb-3">
+    <div class="d-flex justify-content-between align-items-center">
+      <label for="password" class="form-label small fw-semibold mb-1">Password</label>
+      <a href="{{ url_for('auth.forgot_password') }}" class="small text-decoration-none" style="color: var(--blue-600);">Forgot password?</a>
+    </div>
+    <input type="password" class="form-control" id="password" name="password" required>
+  </div>
+  <button type="submit" class="btn btn-navy w-100 py-2 mb-3">Sign In to Mentor Portal</button>
+</form>
+
+<div class="border-top pt-3 text-center small">
+  New faculty mentor?
+  <a href="{{ url_for('auth.register') }}" class="fw-semibold text-decoration-none" style="color: var(--blue-600);">Create Mentor Account</a>
+</div>
+{% endblock %}

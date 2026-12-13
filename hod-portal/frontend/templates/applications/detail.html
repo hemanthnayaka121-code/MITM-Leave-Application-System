@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% block title %}{{ application.application_code }} - HOD Examination{% endblock %}
+{% block page_title %}Examine Application {{ application.application_code }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <a href="{{ url_for('applications.list_applications') }}" class="text-decoration-none small text-muted">&larr; Back to Department Applications</a>
+    <div class="d-flex align-items-center gap-2 flex-wrap mt-1">
+      <h2 class="h4 fw-bold mb-0" style="color: var(--navy-900);">{{ application.application_code }} &mdash; {{ application.leave_type }}</h2>
+      <span class="status-badge status-approved">Mentor Approved</span>
+      <span class="status-badge status-{{ application.effective_hod_status|lower }}">HOD: {{ application.effective_hod_status }}</span>
+    </div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('applications.mentor_signed_pdf', app_id=application.id) }}" target="_blank" class="btn btn-soft-blue btn-sm">Preview Mentor-Signed PDF</a>
+    <a href="{{ url_for('applications.mentor_signed_pdf', app_id=application.id, download=1) }}" class="btn btn-outline-primary btn-sm">Download Mentor-Signed PDF</a>
+    {% if application.hod_status == 'Approved' %}
+      <a href="{{ url_for('applications.letter_pdf', app_id=application.id) }}" target="_blank" class="btn btn-soft-blue btn-sm">Preview Final PDF</a>
+      <a href="{{ url_for('applications.letter_pdf', app_id=application.id, download=1) }}" class="btn btn-success btn-sm">Download Final Approved Letter</a>
+    {% else %}
+      <a href="{{ url_for('applications.letter_pdf', app_id=application.id, download=1) }}" class="btn btn-navy btn-sm">Download Record PDF</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Left Column: Student Info, Mentor Endorsement, Supporting Docs & 3 HOD Actions -->
+  <div class="col-lg-5 d-flex flex-column gap-4">
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Student &amp; Leave Details</h3>
+      </div>
+      <div class="card-body-clean">
+        <dl class="row g-2 small mb-0">
+          <dt class="col-5 text-muted fw-normal">Student Name</dt>
+          <dd class="col-7 mb-0 fw-semibold">{{ student.full_name }}</dd>
+          <dt class="col-5 text-muted fw-normal">USN</dt>
+          <dd class="col-7 mb-0 fw-bold" style="color: var(--navy-900);">{{ student.usn }}</dd>
+          <dt class="col-5 text-muted fw-normal">Department</dt>
+          <dd class="col-7 mb-0">{{ student.department }}</dd>
+          <dt class="col-5 text-muted fw-normal">Semester &amp; Section</dt>
+          <dd class="col-7 mb-0">{{ student.semester }} Sem &bull; Sec {{ student.section }}</dd>
+          <dt class="col-5 text-muted fw-normal">Email / Mobile</dt>
+          <dd class="col-7 mb-0 text-break">{{ student.college_email }} &bull; {{ student.mobile_number }}</dd>
+          <dt class="col-5 text-muted fw-normal">Leave Type</dt>
+          <dd class="col-7 mb-0">{{ application.leave_type }} ({{ application.formatted_days }})</dd>
+          <dt class="col-5 text-muted fw-normal">Leave Dates</dt>
+          <dd class="col-7 mb-0">
+            {{ application.start_date.strftime('%d %B %Y') }}
+            {% if application.end_date != application.start_date %} to {{ application.end_date.strftime('%d %B %Y') }}{% endif %}
+          </dd>
+          <dt class="col-5 text-muted fw-normal">Mentor</dt>
+          <dd class="col-7 mb-0 fw-medium">{{ application.mentor.mentor_name if application.mentor else application.mentor_id }} ({{ application.mentor_id }})</dd>
+          {% if application.reviewed_at %}
+          <dt class="col-5 text-muted fw-normal">Mentor Approved On</dt>
+          <dd class="col-7 mb-0">{{ application.reviewed_at.strftime('%d %b %Y, %I:%M %p') }}</dd>
+          {% endif %}
+          {% if application.forwarded_to_hod_at %}
+          <dt class="col-5 text-muted fw-normal">Forwarded to HOD</dt>
+          <dd class="col-7 mb-0">{{ application.forwarded_to_hod_at.strftime('%d %b %Y, %I:%M %p') }}</dd>
+          {% endif %}
+          <dt class="col-5 text-muted fw-normal">Mentor Remarks</dt>
+          <dd class="col-7 mb-0">{{ application.mentor_remarks or 'Approved by Mentor' }}</dd>
+          {% if application.hod_reviewed_at %}
+          <dt class="col-5 text-muted fw-normal">HOD Decision Time</dt>
+          <dd class="col-7 mb-0">{{ application.hod_reviewed_at.strftime('%d %b %Y, %I:%M %p') }}</dd>
+          {% endif %}
+          {% if application.hod_remarks %}
+          <dt class="col-5 text-muted fw-normal">HOD Remarks</dt>
+          <dd class="col-7 mb-0 fw-medium">{{ application.hod_remarks }}</dd>
+          {% endif %}
+        </dl>
+        <hr>
+        <div class="small text-muted mb-1">Reason for Leave</div>
+        <div class="small">{{ application.reason_text }}</div>
+      </div>
+    </div>
+
+    <!-- Supporting Documents -->
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Supporting Documents ({{ application.documents|length }})</h3>
+      </div>
+      <div class="card-body-clean">
+        {% if application.documents %}
+          <div class="d-flex flex-column gap-2">
+            {% for doc in application.documents %}
+            <div class="d-flex align-items-center justify-content-between gap-2 p-2 rounded border bg-light">
+              <div class="min-w-0">
+                <div class="fw-semibold small text-truncate">{{ doc.original_filename }}</div>
+                <div class="text-muted" style="font-size: 0.75rem;">{{ doc.document_category }} &bull; {{ doc.human_size }}</div>
+              </div>
+              <div class="d-flex gap-1 flex-shrink-0">
+                <a href="{{ url_for('applications.view_or_download_document', doc_id=doc.id) }}" target="_blank" class="btn btn-sm btn-soft-blue">Preview</a>
+                <a href="{{ url_for('applications.view_or_download_document', doc_id=doc.id, download=1) }}" class="btn btn-sm btn-outline-secondary">Download</a>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No supporting documents attached.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Three Simple HOD Actions -->
+    <div class="clean-card border-primary">
+      <div class="card-header-clean" style="background-color: var(--blue-50);">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">HOD Decision Actions</h3>
+      </div>
+      <div class="card-body-clean">
+        <form method="POST" action="{{ url_for('applications.decide', app_id=application.id) }}" id="hodDecisionForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" id="hodActionInput" value="">
+
+          <div class="mb-3">
+            <label for="hodRemarks" class="form-label small fw-semibold">HOD Remarks / Rejection Reason</label>
+            <textarea class="form-control" id="hodRemarks" name="remarks" rows="3" placeholder="Enter remarks (mandatory if rejecting)...">{{ application.hod_remarks or '' }}</textarea>
+          </div>
+
+          <div class="d-grid gap-2">
+            {% if application.is_hod_pending %}
+            <button type="submit" class="btn btn-success" onclick="document.getElementById('hodActionInput').value='approve'">
+              Approve Application
+            </button>
+            <button type="submit" class="btn btn-danger" onclick="return submitHodReject();">
+              Reject Application
+            </button>
+            {% else %}
+            <div class="alert alert-light border small mb-1">
+              Final HOD Decision: <strong>{{ application.effective_hod_status }}</strong>
+            </div>
+            {% endif %}
+            <button type="submit" class="btn btn-soft-blue" onclick="return submitHodRemarks();">
+              Add Remarks
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Student's Original Leave Application Letter + Timeline -->
+  <div class="col-lg-7 d-flex flex-column gap-4">
+    <div class="letter-paper">
+      <div class="text-center border-bottom pb-3 mb-3">
+        <img src="{{ url_for('static', filename='images/mit_mysore_logo.png') }}" alt="Maharaja Institute of Technology Mysuru Logo" style="width: 54px; height: 54px; object-fit: contain;" class="mb-2">
+        <h4 class="h5 fw-bold mb-1" style="color: var(--navy-900);">{{ student.college_name }}</h4>
+        <div class="small text-muted">Department of {{ student.department }} &bull; Student's Original Leave Application</div>
+      </div>
+
+      <div class="d-flex justify-content-between small mb-3">
+        <span><strong>Application ID:</strong> {{ application.application_code }}</span>
+        <span><strong>Submitted:</strong> {{ application.submitted_at.strftime('%d %B %Y') }}</span>
+      </div>
+
+      <p class="small mb-2">
+        <strong>To,</strong><br>
+        {{ application.letter_recipient }},<br>
+        Department of {{ student.department }},<br>
+        {{ student.college_name }}.
+      </p>
+      <p class="small mb-3"><strong>Subject:</strong> {{ application.letter_subject }}</p>
+
+      <div class="border rounded p-3 bg-light small mb-3">
+        {% for para in application.letter_body.split('\n') %}
+          {% if para.strip() %}
+            <p class="mb-2">{{ para.strip() }}</p>
+          {% endif %}
+        {% endfor %}
+        <p class="mb-0"><strong>Stated Reason:</strong> {{ application.reason_text }}</p>
+      </div>
+
+      <div class="row small pt-2">
+        <div class="col-4">
+          <div class="text-muted">Student Applicant</div>
+          <div class="fw-bold">{{ student.full_name }}</div>
+          <div class="text-muted">USN: {{ student.usn }}</div>
+        </div>
+        <div class="col-4 text-center">
+          <div class="text-muted">Mentor Endorsement</div>
+          <div class="fw-bold">{{ application.mentor.mentor_name if application.mentor else application.mentor_id }} ({{ application.mentor_id }})</div>
+          <div class="text-muted">Mentor Approved</div>
+        </div>
+        <div class="col-4 text-end">
+          <div class="text-muted">HOD Final Decision</div>
+          {% if application.hod_status == 'Approved' %}
+            {% if application.hod_signature_path %}
+              <div class="my-1">
+                <img src="{{ url_for('applications.application_hod_signature', app_id=application.id, preview='png') }}" alt="HOD Digital Signature" style="max-height: 54px; max-width: 160px;">
+              </div>
+            {% endif %}
+            <div class="fw-bold">{{ hod.full_name }} ({{ hod.hod_id }})</div>
+            <div class="text-muted">{{ hod.department }}</div>
+            {% if application.hod_reviewed_at %}
+              <div class="text-success fw-medium" style="font-size: 0.74rem;">Approved: {{ application.hod_reviewed_at.strftime('%d %b %Y, %I:%M %p') }}</div>
+            {% endif %}
+          {% else %}
+            <div class="fw-semibold">{{ application.effective_hod_status }}</div>
+            <div class="text-muted">{{ hod.department }}</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if application.documents %}
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Document Preview</h3>
+      </div>
+      <div class="card-body-clean">
+        {% set first_doc = application.documents[0] %}
+        {% if first_doc.is_image %}
+          <img src="{{ url_for('applications.view_or_download_document', doc_id=first_doc.id) }}" alt="{{ first_doc.original_filename }}" class="img-fluid rounded border">
+        {% else %}
+          <iframe src="{{ url_for('applications.view_or_download_document', doc_id=first_doc.id) }}" style="width: 100%; height: 340px; border: 1px solid #e2e8f0; border-radius: 8px;" title="Document Preview"></iframe>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Approval History</h3>
+      </div>
+      <div class="card-body-clean">
+        {% for h in application.status_history %}
+        <div class="p-2 rounded border small mb-2">
+          <div class="d-flex justify-content-between">
+            <strong>{{ h.stage }}</strong>
+            <span class="text-muted">{{ h.created_at.strftime('%d %b %Y, %I:%M %p') }}</span>
+          </div>
+          {% if h.remarks %}<div class="text-secondary mt-1">{{ h.remarks }}</div>{% endif %}
+          <div class="text-muted mt-1" style="font-size: 0.74rem;">By: {{ h.changed_by }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function submitHodReject() {
+  const val = (document.getElementById('hodRemarks').value || '').trim();
+  if (!val) {
+    alert('Please provide a rejection reason before rejecting the leave application.');
+    document.getElementById('hodRemarks').focus();
+    return false;
+  }
+  document.getElementById('hodActionInput').value = 'reject';
+  return true;
+}
+function submitHodRemarks() {
+  const val = (document.getElementById('hodRemarks').value || '').trim();
+  if (!val) {
+    alert('Please enter remarks first.');
+    document.getElementById('hodRemarks').focus();
+    return false;
+  }
+  document.getElementById('hodActionInput').value = 'remarks';
+  return true;
+}
+</script>
+{% endblock %}

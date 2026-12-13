@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }} - Student Profile{% endblock %}
+{% block page_title %}Student Profile &amp; Leave History{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a href="{{ url_for('students.index') }}" class="text-decoration-none small text-muted">&larr; Back to My Mentees</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h2 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Student Profile</h2>
+      </div>
+      <div class="card-body-clean">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="avatar-circle" style="width: 54px; height: 54px; font-size: 1.1rem;">{{ student.initials }}</div>
+          <div>
+            <div class="fw-bold fs-6" style="color: var(--navy-900);">{{ student.full_name }}</div>
+            <div class="text-muted small">{{ student.usn }}</div>
+          </div>
+        </div>
+        <dl class="row g-2 small mb-0">
+          <dt class="col-5 text-muted fw-normal">Department</dt>
+          <dd class="col-7 mb-0 fw-medium">{{ student.department }}</dd>
+          <dt class="col-5 text-muted fw-normal">Semester / Sec</dt>
+          <dd class="col-7 mb-0 fw-medium">{{ student.semester }} Sem &bull; Sec {{ student.section }}</dd>
+          <dt class="col-5 text-muted fw-normal">Academic Year</dt>
+          <dd class="col-7 mb-0">{{ student.academic_year }}</dd>
+          <dt class="col-5 text-muted fw-normal">College Email</dt>
+          <dd class="col-7 mb-0 text-break">{{ student.college_email }}</dd>
+          <dt class="col-5 text-muted fw-normal">Mobile</dt>
+          <dd class="col-7 mb-0">{{ student.mobile_number }}</dd>
+          <dt class="col-5 text-muted fw-normal">Assigned Mentor</dt>
+          <dd class="col-7 mb-0 fw-semibold">{{ mentor.mentor_name }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="clean-card mt-4">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Leave Statistics</h3>
+      </div>
+      <div class="card-body-clean">
+        <div class="row g-2 text-center">
+          <div class="col-6">
+            <div class="p-2 rounded bg-light border">
+              <div class="h5 fw-bold mb-0" style="color: var(--navy-900);">{{ stats.total }}</div>
+              <div class="small text-muted">Total</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-2 rounded bg-light border">
+              <div class="h5 fw-bold mb-0 text-success">{{ stats.approved }}</div>
+              <div class="small text-muted">Approved</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-2 rounded bg-light border">
+              <div class="h5 fw-bold mb-0" style="color: #c2410c;">{{ stats.pending }}</div>
+              <div class="small text-muted">Pending</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-2 rounded bg-light border">
+              <div class="h5 fw-bold mb-0 text-primary">{{ "%.1f"|format(stats.approved_days) }}</div>
+              <div class="small text-muted">Approved Days</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="clean-card">
+      <div class="card-header-clean">
+        <h3 class="h6 fw-bold mb-0" style="color: var(--navy-900);">Leave Application History</h3>
+      </div>
+      {% if applications %}
+      <div class="table-responsive">
+        <table class="table table-portal mb-0">
+          <thead>
+            <tr>
+              <th>App ID</th>
+              <th>Leave Type</th>
+              <th>Dates</th>
+              <th>Days</th>
+              <th>Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for app in applications %}
+            <tr>
+              <td class="fw-bold" style="color: var(--navy-900);">{{ app.application_code }}</td>
+              <td>{{ app.leave_type }}</td>
+              <td class="text-muted small">{{ app.start_date.strftime('%d %b %Y') }} &rarr; {{ app.end_date.strftime('%d %b %Y') }}</td>
+              <td>{{ app.formatted_days }}</td>
+              <td>
+                <span class="status-badge status-{{ app.status|lower|replace(' ', '-') }}">
+                  <span class="status-dot"></span>{{ app.status }}
+                </span>
+              </td>
+              <td class="text-end">
+                <a href="{{ url_for('applications.detail', app_id=app.id) }}" class="btn btn-sm btn-soft-blue">Review</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body-clean text-muted small">This student has not submitted any leave applications yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
